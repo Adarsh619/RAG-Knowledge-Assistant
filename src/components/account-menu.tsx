@@ -13,7 +13,7 @@ export function AccountMenu({ email, verified, sidebar = false }: { email: strin
     <Link href="/account"><Icon name="account" />My Account</Link>
     <Link href="/settings"><Icon name="settings" />Settings</Link>
     <Link href="/settings#appearance"><Icon name="sun" />Appearance</Link>
-    <Link href="/settings#local-ai"><Icon name="spark" />Local AI</Link>
+    <Link href="/settings#local-ai"><Icon name="spark" />AI status</Link>
     <Link href="/documents"><Icon name="file" />Documents</Link>
     <Link href="/chat"><Icon name="chat" />Conversation History</Link>
     <Link href="/settings#privacy"><Icon name="shield" />Privacy</Link>

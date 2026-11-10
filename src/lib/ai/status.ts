@@ -26,6 +26,9 @@ export async function getAiStatus(
     if (runtime === "evidence")
       return { mode, available: true, model, runtime, publicDemo, detail:
         "Document questions are answered with the most relevant passages and their sources. No AI-written text is generated." };
+    if (runtime === "zerogpu")
+      return { mode, available: true, model, runtime, publicDemo, detail:
+        "Answers are written on a free shared GPU. If it is busy or today’s limit is reached, you get the evidence passages instead." };
     const result = await (runtime === "embedded" ? checkEmbedded() : check());
     return { mode, available: result.modelMatches, model, runtime, publicDemo, detail: result.modelMatches
       ? "The reviewed model is available on the app's server. Documents are never sent to a hosted AI provider."

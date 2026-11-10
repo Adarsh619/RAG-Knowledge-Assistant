@@ -1,17 +1,20 @@
 import "server-only";
-import type { ChatResponse, TurnStreamEvent } from "../../types/chat.ts";
+import type { ChatResponse, GenerationRequest, TurnStreamEvent } from "../../types/chat.ts";
 import type { SearchContext } from "../retrieval/search-handler.ts";
 import { handleChatRequest, validateChatInput } from "../ai/chat-handler.ts";
 import { LocalLlmError } from "../ai/local-config.ts";
 import { ConversationError, type ConversationRepository } from "./repository.ts";
 import { InputError, isSameOrigin, readLimitedBody } from "../storage/document-handler.ts";
+import { TurnTokenError, signTurnToken, verifyTurnToken } from "./turn-token.ts";
+import { buildEvidenceAnswer } from "../rag/evidence.ts";
 
 export interface ConversationContext extends SearchContext { conversations: ConversationRepository }
 function json(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 }
 function error(cause: unknown) {
-  if (cause instanceof InputError || cause instanceof ConversationError || cause instanceof LocalLlmError)
+  if (cause instanceof InputError || cause instanceof ConversationError || cause instanceof LocalLlmError ||
+      cause instanceof TurnTokenError)
     return json({ error: cause.message }, cause.status);
   return json({ error: "Conversation request failed. Refresh to check saved messages before retrying." }, 503);
 }
@@ -94,6 +97,11 @@ export async function handleConversationTurn(
         }
         request.signal.throwIfAborted();
         const reply = await generated.json() as ChatResponse;
+        if (reply.deferred && reply.rag) {
+          // The browser generates; the turn stays pending until /complete returns the text.
+          const token = signTurnToken({ conversationId: id, requestId, attemptId, sources: reply.sources, rag: reply.rag });
+          return json({ stage: "generate", prompt: reply.deferred, token } satisfies GenerationRequest);
+        }
         return json(await context!.conversations.complete(id, requestId, attemptId, reply));
       } catch (cause) {
         await failPending(context, id, pending);
@@ -101,6 +109,41 @@ export async function handleConversationTurn(
       }
     };
     return wantsStream(request) ? streamTurn(finish) : await finish();
+  } catch (cause) {
+    await failPending(context, id, pending);
+    return error(cause);
+  }
+}
+
+export const GPU_UNAVAILABLE_MESSAGE =
+  "AI answers are unavailable right now: the free GPU is busy or today’s limit was reached. Try again later.";
+
+/**
+ * Second half of a browser-generated turn. The token carries the server's own sources and
+ * summary, so the browser contributes only the answer text (or reports that it could not).
+ */
+export async function handleTurnCompletion(request: Request, context: ConversationContext | null, id: string) {
+  let pending: { requestId: string; attemptId: string } | null = null;
+  try {
+    gate(request, context); requireUuid(id, "conversation");
+    const input = await body(request, ["token", "outcome", "content"]);
+    const turn = verifyTurnToken(input.token, id);
+    pending = { requestId: turn.requestId, attemptId: turn.attemptId };
+    const save = (content: string, rag = turn.rag) => context!.conversations.complete(id, turn.requestId, turn.attemptId,
+      { mode: "local", message: { role: "assistant", content }, sources: turn.sources, rag });
+    if (input.outcome === "generated") {
+      const content = typeof input.content === "string" ? input.content.trim() : "";
+      if (!content || content.length > 12000 || /<\/?think>/i.test(content))
+        throw new InputError("The generated answer was empty or invalid. Retry the question.", 422);
+      return json(await save(content));
+    }
+    // GPU unavailable: document turns degrade to their evidence; general turns have none.
+    if (input.outcome === "evidence" && turn.sources.length)
+      return json(await save(buildEvidenceAnswer(turn.sources), { ...turn.rag, status: "evidence", model: null }));
+    if (input.outcome !== "evidence" && input.outcome !== "failed")
+      throw new InputError("Unsupported completion outcome.", 400);
+    await failPending(context, id, pending);
+    return json({ error: GPU_UNAVAILABLE_MESSAGE }, 503);
   } catch (cause) {
     await failPending(context, id, pending);
     return error(cause);

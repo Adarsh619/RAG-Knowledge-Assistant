@@ -1,7 +1,7 @@
 import "server-only";
 import type { SearchInput } from "../../types/retrieval.ts";
 import type { RagSource, RagSummary } from "../../types/rag.ts";
-import type { LlmProvider } from "../../types/chat.ts";
+import type { GenerationPrompt, LlmProvider } from "../../types/chat.ts";
 import type { SearchContext } from "../retrieval/search-handler.ts";
 import { embedQuery } from "../embeddings/embed-query.ts";
 import { getLlmProvider } from "../ai/provider.ts";
@@ -17,7 +17,7 @@ export async function answerFromDocuments(
   options: {
     provider?: LlmProvider; generateQuery?: typeof embedQuery; signal?: AbortSignal; onText?: (text: string) => void;
   } = {},
-): Promise<{ content: string; rag: RagSummary; sources: RagSource[] }> {
+): Promise<{ content: string; rag: RagSummary; sources: RagSource[]; deferred?: GenerationPrompt }> {
   const provider = options.provider ?? getLlmProvider();
   if (provider.mode !== "local" || !provider.enabled)
     throw new LocalLlmError("Document generation requires the local provider. No external fallback is available.");
@@ -43,6 +43,12 @@ export async function answerFromDocuments(
     const sources = buildRagSources(prompt.chunks);
     return { content: buildEvidenceAnswer(sources), sources, rag: { ...summary, status: "evidence", model: null } };
   }
+  if (provider.deferred)
+    return {
+      content: "", sources: buildRagSources(prompt.chunks),
+      rag: { ...summary, status: "generated", model: getActiveLocalModel().name },
+      deferred: { system: prompt.system, user: prompt.user },
+    };
   const content = await provider.reply(prompt.user, {
     system: prompt.system, signal: options.signal, onText: options.onText,
   });

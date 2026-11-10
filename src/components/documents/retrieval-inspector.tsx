@@ -96,10 +96,10 @@ export function RetrievalInspector({ documents, disabled }: {
           </div>
         </div>
         <button type="submit" disabled={locked || !question.trim()} className="rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50">
-          {loading ? "Searching locally…" : "Search documents"}
+          {loading ? "Searching…" : "Search documents"}
         </button>
       </form>
-      {loading && <p role="status" className="mt-3 text-sm text-slate-500">Embedding the question locally and comparing your stored chunks. First model loading may take longer.</p>}
+      {loading && <p role="status" className="mt-3 text-sm text-slate-500">Embedding the question on the server and comparing your stored chunks. First model loading may take longer.</p>}
       {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
       {result && <div className="mt-5 space-y-4" aria-live="polite">
         <p className="text-sm text-slate-700">{result.matches.length} matching chunks · {result.embedding.dimension} dimensions · normalized · {result.embedding.tokenCount} tokens · model {result.embedding.modelReused ? "reused" : "loaded"}</p>

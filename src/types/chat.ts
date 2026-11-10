@@ -25,6 +25,20 @@ export interface ChatResponse {
   message: { role: "assistant"; content: string };
   rag?: RagSummary;
   sources: RagSource[];
+  /** Server-internal: set when generation is deferred to the browser (zerogpu runtime). */
+  deferred?: GenerationPrompt;
+}
+
+export interface GenerationPrompt {
+  system: string;
+  user: string;
+}
+
+/** Returned instead of a saved turn when the browser must generate the answer. */
+export interface GenerationRequest {
+  stage: "generate";
+  prompt: GenerationPrompt;
+  token: string;
 }
 
 export interface ChatErrorResponse {
@@ -36,6 +50,8 @@ export interface LlmProvider {
   enabled: boolean;
   /** No generator: document questions are answered with retrieved evidence only. */
   evidenceOnly?: boolean;
+  /** Generation happens in the visitor's browser: return the prompt instead of an answer. */
+  deferred?: boolean;
   reply(message: string, options?: LlmReplyOptions): Promise<string>;
 }
 

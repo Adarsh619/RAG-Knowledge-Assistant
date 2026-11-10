@@ -14,8 +14,10 @@ export async function answerGenerally(
 ) {
   if (provider.mode !== "local" || !provider.enabled)
     throw new LocalLlmError("General AI requires the local provider. No hosted fallback is available.");
-  const content = await provider.reply(question, { system: GENERAL_SYSTEM_PROMPT, signal, onText });
   const rag: RagSummary = { status: "general", chatMode, model: getActiveLocalModel().name,
     retrievedChunkCount: 0, contextChunkCount: 0, contextBytes: 0 };
+  if (provider.deferred)
+    return { content: "", rag, sources: [], deferred: { system: GENERAL_SYSTEM_PROMPT, user: question } };
+  const content = await provider.reply(question, { system: GENERAL_SYSTEM_PROMPT, signal, onText });
   return { content, rag, sources: [] };
 }

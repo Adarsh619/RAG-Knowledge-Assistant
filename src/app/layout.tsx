@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     template: "%s | Groundwork",
   },
   description:
-    "A private document knowledge assistant with local AI, verifiable sources and saved conversations.",
+    "A private document knowledge assistant with grounded AI answers, verifiable sources and saved conversations.",
 };
 
 export default function RootLayout({

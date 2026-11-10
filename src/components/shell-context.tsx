@@ -16,12 +16,14 @@ export function ShellSlot({ region, children }: { region: "history" | "context" 
 export function AiBadge() {
   const { ai, aiLoading } = useShell();
   return <span className={`ai-badge ${ai?.available ? "is-available" : ""}`}><span className="status-dot" />
-    {aiLoading ? "Checking local AI…" : !ai ? "AI status unknown" : ai.mode === "mock" ? "Demo mode" : ai.runtime === "evidence" ? "Evidence answers only" : ai.available ? `Local AI · ${ai.model ?? "reviewed model"}` : "Local AI unavailable"}</span>;
+    {aiLoading ? "Checking AI…" : !ai ? "AI status unknown" : ai.mode === "mock" ? "Demo mode" : ai.runtime === "evidence" ? "Evidence answers only" : ai.available ? `AI · ${ai.model ?? "reviewed model"}` : "AI unavailable"}</span>;
 }
-// Shared CPUs answer slowly; say so before visitors assume the demo is broken.
+// Free demos are slow or rate-limited; say so before visitors assume the demo is broken.
 export function DemoNotice() {
   const { ai } = useShell();
   return ai?.publicDemo && ai.mode === "local"
-    ? <p role="note" className="demo-notice">Free public demo on a shared CPU. Answers can take up to a minute, and one answer is generated at a time.</p>
+    ? <p role="note" className="demo-notice">{ai.runtime === "zerogpu"
+      ? "Free public demo: AI answers run on a shared GPU with a daily limit per visitor. After that, you’ll see the evidence passages instead."
+      : "Free public demo on a shared CPU. Answers can take up to a minute, and one answer is generated at a time."}</p>
     : null;
 }

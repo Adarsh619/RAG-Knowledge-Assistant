@@ -78,6 +78,7 @@ export async function handleChatRequest(
         : await runGeneral(message, provider, chatMode, request.signal, onText);
       return Response.json({
         mode, message: { role: "assistant", content: result.content }, rag: result.rag, sources: result.sources,
+        ...("deferred" in result && result.deferred ? { deferred: result.deferred } : {}),
       } satisfies ChatResponse, { headers: { "Cache-Control": "private, no-store" } });
     }
     // Mock mode deliberately performs no retrieval, embedding or inference.

@@ -6,9 +6,10 @@ import { Icon } from "@/components/ui/icon";
 import Link from "next/link";
 import { ShellSlot, AiBadge, DemoNotice, useShell } from "@/components/shell-context";
 import { parseDocumentScope, parseChatMode, CHAT_MODE_KEY } from "@/lib/ui/preferences";
-import type { ChatMode } from "@/types/chat";
+import type { ChatMode, GenerationRequest } from "@/types/chat";
 import { ChatSources } from "./chat-sources";
 import { readApiResponse, readTurnResponse } from "@/lib/http/client-response";
+import { generateOnSpace } from "@/lib/http/space-client";
 import { ConversationHistory } from "./conversation-history";
 import { useRouter } from "next/navigation";
 import { REPLY_LEASE_MS } from "@/types/conversation";
@@ -19,6 +20,9 @@ import type { StoredDocument, DocumentListResponse } from "@/types/document";
 import type {
   LlmMode,
 } from "@/types/chat";
+
+// Public ZeroGPU Space (owner/name) used when the server runs LOCAL_RUNTIME=zerogpu.
+const GENERATION_SPACE = process.env.NEXT_PUBLIC_GENERATION_SPACE?.trim() ?? "";
 
 export function ChatWorkspace({
   configuredMode,
@@ -42,13 +46,14 @@ export function ChatWorkspace({
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const sending = useRef(false);
   const isLocal = configuredMode === "local";
   const messageLimit = isLocal ? RAG_LIMITS.maxQuestionCharacters : MAX_MESSAGE_LENGTH;
   const [documents, setDocuments] = useState<StoredDocument[]>([]);
   const [documentId, setDocumentId] = useState("");
   const [chatMode, setChatMode] = useState<ChatMode>("documents");
-  const modeDescriptions = { documents: "Answers only from your uploaded documents.", general: "Answers using your local AI model.", auto: "Uses your documents when relevant, otherwise local AI." };
+  const modeDescriptions = { documents: "Answers only from your uploaded documents.", general: "Answers from the AI model’s general knowledge.", auto: "Uses your documents when relevant, otherwise general AI." };
   const [listOffset, setListOffset] = useState(0);
   const [nextOffset, setNextOffset] = useState<number | null>(null);
   const [loadingDocuments, setLoadingDocuments] = useState(false);
@@ -186,9 +191,30 @@ export function ChatWorkspace({
     await submitTurn(message, crypto.randomUUID(), isLocal ? documentId || null : null);
   }
 
+  // Free shared-GPU deployments: the server prepared the prompt; this browser generates the
+  // answer on the ZeroGPU Space, then the server saves it with the sources it chose.
+  async function completeInBrowser(conversationId: string, request: GenerationRequest,
+    onText: (text: string) => void, signal: AbortSignal): Promise<ConversationTurnResponse> {
+    let outcome: "generated" | "evidence" = "generated", content = "";
+    try {
+      if (!GENERATION_SPACE) throw new Error("No answer generator is configured.");
+      content = await generateOnSpace(GENERATION_SPACE, request.prompt, onText,
+        AbortSignal.any([signal, AbortSignal.timeout(150000)]));
+    } catch {
+      if (signal.aborted) throw new Error("The request was cancelled.");
+      outcome = "evidence";
+      setStreamText(null);
+      setNotice("The free GPU is busy or today’s limit was reached, so this answer shows the evidence passages instead.");
+    }
+    return api<ConversationTurnResponse>(`/api/conversations/${conversationId}/messages/complete`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: request.token, outcome, content }),
+    });
+  }
+
   async function submitTurn(message: string, requestId: string, scope: string | null, requestedMode: ChatMode = chatMode) {
     if (sending.current || historyOperation.current) return;
-    sending.current = true; setLoading(true); setError(null);
+    sending.current = true; setLoading(true); setError(null); setNotice(null);
     setPendingText(message); setDraft("");
     // Remember the original mode for an interrupted turn in this browser. Cross-browser
     // retries without that preference safely default to Documents rather than silently falling back.
@@ -212,8 +238,9 @@ export function ChatWorkspace({
           controller.signal, AbortSignal.timeout(isLocal ? 330000 : 15000),
         ]),
       });
-      const data = await readTurnResponse<ConversationTurnResponse>(response,
-        text => setStreamText(current => (current ?? "") + text));
+      const appendText = (text: string) => setStreamText(current => (current ?? "") + text);
+      const first = await readTurnResponse<ConversationTurnResponse | GenerationRequest>(response, appendText);
+      const data = "stage" in first ? await completeInBrowser(conversationId, first, appendText, controller.signal) : first;
       setActive(data.conversation); setDocumentId(data.conversation.documentId ?? "");
       setMessages(current => [...current.filter(item => item.requestId !== requestId), data.userMessage, data.assistantMessage]
         .sort((a, b) => a.turnIndex - b.turnIndex || (a.role === "user" ? -1 : 1)));
@@ -314,7 +341,7 @@ export function ChatWorkspace({
             <Icon name="spark" width="30" height="30" />
           </span>
           <h2 className="text-2xl font-semibold tracking-tight">
-            {isLocal ? chatMode === "documents" ? "Ask your documents." : chatMode === "general" ? "Ask your local AI." : "A question, a little clarity." : "Try a demo message."}
+            {isLocal ? chatMode === "documents" ? "Ask your documents." : chatMode === "general" ? "Ask the AI anything." : "A question, a little clarity." : "Try a demo message."}
           </h2>
           <p className="mt-3 max-w-md text-sm leading-6 text-slate-500">
             {isLocal
@@ -406,7 +433,7 @@ export function ChatWorkspace({
         </div>}
         {activePending && !loading && <p className="pb-4">A saved reply is in progress. Refresh history; interrupted attempts can be retried after five minutes.</p>}
         {loading && <p className="pb-4">{isLocal
-          ? chatMode === "general" ? "Your local AI is preparing an answer…" : "Checking your documents and preparing an answer locally…"
+          ? chatMode === "general" ? "The AI is preparing an answer…" : "Checking your documents and preparing an answer…"
           : "Creating a local mock response…"}</p>}
       </div>
       <form
@@ -465,11 +492,12 @@ export function ChatWorkspace({
             {error}
           </p>
         )}
+        {notice && !error && <p role="status" className="mt-3 text-sm text-slate-600 wrap-anywhere">{notice}</p>}
         <p id="chat-hint" className="mt-3 text-center text-xs text-slate-400">
           Enter to send · Shift+Enter for a new line ·{" "}
           {messageLimit.toLocaleString()} characters max
         </p>
-        <details className="composer-privacy"><summary>Private, local AI · About chat history</summary><p
+        <details className="composer-privacy"><summary>Private documents · About chat history</summary><p
           id="chat-status"
           className="mt-2 text-center text-xs leading-5 text-slate-500"
         >

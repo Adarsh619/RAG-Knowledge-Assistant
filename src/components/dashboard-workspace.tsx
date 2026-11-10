@@ -33,7 +33,7 @@ export function DashboardWorkspace() {
   const ready = documents.filter(document => document.ingestion?.status === "ready");
   const count = (value: number, more: boolean) => loading || error ? "—" : `${value}${more ? "+" : ""}`;
   return <>
-    <PageHeader eyebrow="GROUNDWORK" title="Your private AI knowledge workspace." description="Upload documents, turn them into searchable knowledge, and chat with either your documents or your local AI." action={<div className="flex flex-wrap gap-3"><Link href="/chat" className="secondary-link"><Icon name="chat" />Start chat</Link><Link href="/documents#pdf-upload" className="primary-link"><Icon name="upload" />Upload document</Link></div>} />
+    <PageHeader eyebrow="GROUNDWORK" title="Your private AI knowledge workspace." description="Upload documents, turn them into searchable knowledge, and chat with either your documents or general AI." action={<div className="flex flex-wrap gap-3"><Link href="/chat" className="secondary-link"><Icon name="chat" />Start chat</Link><Link href="/documents#pdf-upload" className="primary-link"><Icon name="upload" />Upload document</Link></div>} />
     {error && <p role="alert" className="mb-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error} <button className="underline" onClick={() => setRefresh(value => value + 1)}>Try again</button></p>}
     <section className="dashboard-stats" aria-label="Workspace summary" aria-busy={loading}>
       <div className="stat-card"><h2>Documents uploaded</h2><div className="stat-number">{count(documents.filter(document => !document.storageMissing).length, hasMoreDocuments)}</div><p>Your private PDF library</p></div>

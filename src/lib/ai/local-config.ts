@@ -2,7 +2,7 @@ import "server-only";
 import { resolve } from "node:path";
 import { RAG_LIMITS } from "../rag/config.ts";
 
-export type LocalRuntime = "ollama" | "embedded" | "evidence";
+export type LocalRuntime = "ollama" | "embedded" | "evidence" | "zerogpu";
 
 // Reviewed in-process models. Weights and revision are pinned like MiniLM:
 // prepared once from public Hub URLs, then loaded with remote access disabled.
@@ -31,6 +31,9 @@ export const EMBEDDED_MODEL_FILES = [
   "onnx/model_q4.onnx",
 ] as const;
 export const EMBEDDED_CACHE_DIRECTORY = resolve(".setup-cache/transformers");
+
+// Model served by the ZeroGPU Space in space/app.py (pinned there by revision).
+export const ZEROGPU_MODEL = "Qwen/Qwen3-4B-Instruct-2507";
 
 // An explicit loopback address prevents DNS resolution, remote configuration,
 // browser-controlled endpoints and hosted generative API access.
@@ -75,8 +78,8 @@ export function getLocalOrigin() {
 // Ollama remains the default so existing local installs behave unchanged.
 export function getLocalRuntime(): LocalRuntime {
   const runtime = process.env.LOCAL_RUNTIME?.trim() || "ollama";
-  if (runtime !== "ollama" && runtime !== "embedded" && runtime !== "evidence")
-    throw new LocalLlmError("LOCAL_RUNTIME must be ollama, embedded or evidence.");
+  if (runtime !== "ollama" && runtime !== "embedded" && runtime !== "evidence" && runtime !== "zerogpu")
+    throw new LocalLlmError("LOCAL_RUNTIME must be ollama, embedded, evidence or zerogpu.");
   return runtime;
 }
 
@@ -95,6 +98,7 @@ export function getEmbeddedModel() {
 export function getActiveLocalModel() {
   const runtime = getLocalRuntime();
   if (runtime === "evidence") return { name: "evidence", label: "Evidence answers" };
+  if (runtime === "zerogpu") return { name: ZEROGPU_MODEL, label: "Qwen3 4B (shared GPU)" };
   if (runtime === "embedded") {
     const model = getEmbeddedModel();
     return { name: model.id, label: model.label };

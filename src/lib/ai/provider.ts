@@ -5,6 +5,7 @@ import { openaiProvider } from "./providers/openai.ts";
 import { localProvider } from "./providers/local.ts";
 import { embeddedProvider } from "./providers/embedded.ts";
 import { evidenceProvider } from "./providers/evidence.ts";
+import { zerogpuProvider } from "./providers/zerogpu.ts";
 import { getLocalRuntime } from "./local-config.ts";
 
 // Only configuration selects the provider. A key never enables OpenAI.
@@ -24,6 +25,7 @@ export function getLlmProvider(): LlmProvider {
       switch (getLocalRuntime()) {
         case "embedded": return embeddedProvider;
         case "evidence": return evidenceProvider;
+        case "zerogpu": return zerogpuProvider;
         default: return localProvider;
       }
     default:

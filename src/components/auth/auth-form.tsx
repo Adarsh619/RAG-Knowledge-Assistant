@@ -187,7 +187,7 @@ export function AuthForm({
       <p className="mt-6 border-t border-slate-100 pt-5 text-center text-xs leading-5 text-slate-400">
         Your documents and conversations belong to your account.
         <br />
-        AI generation runs locally when local mode is configured.
+        Answers are based on passages from your own documents, with sources you can check.
       </p>
     </div>
   );
