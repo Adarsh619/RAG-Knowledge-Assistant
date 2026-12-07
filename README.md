@@ -81,6 +81,10 @@ See [the final UI refinement report](docs/final-ui-ux.md) for the polished shell
 
 ## Project status
 
-Live since 2026-12-08. TypeScript, lint and 251 offline tests pass. Pending: phone test, two-real-user isolation check, fresh screenshots, license choice. See [limitations](docs/limitations.md) and [implementation history](docs/IMPLEMENTATION.md).
+Live since 2026-12-08. TypeScript, lint and 251 offline tests pass. Pending: phone test, two-real-user isolation check, fresh screenshots. See [limitations](docs/limitations.md) and [implementation history](docs/IMPLEMENTATION.md).
 
 Use of the live demo is covered by its [Terms and privacy](https://groundwork-rag-sooty.vercel.app/terms) page.
+
+## License
+
+[MIT](LICENSE). Dependencies and model weights keep their own licenses.

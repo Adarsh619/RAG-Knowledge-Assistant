@@ -73,4 +73,3 @@ Reading long PDFs to find one answer is slow, and general chatbots answer confid
 - "Connect Hugging Face" sign-in so each visitor uses their own 5 GPU-minutes: does an OAuth token charge the visitor's quota? Needs a spike.
 - Per-user daily cap on owner-quota answers before the demo gets wider traffic?
 - Free SMTP (e.g. Brevo) to turn email confirmation back on, plus a sign-up captcha (Cloudflare Turnstile)?
-- Which license for the source code?

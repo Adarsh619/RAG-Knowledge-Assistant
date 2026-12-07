@@ -10,4 +10,4 @@ Demonstrates full-stack TypeScript/React, authenticated SSR, PostgreSQL modeling
 
 ## License
 
-No project license has been selected. Choose one deliberately before distributing the code for reuse; do not infer a license from public availability. Dependencies and model weights retain their own licenses (inspect their upstream repositories/model cards before redistribution).
+The source code is released under the [MIT License](../LICENSE) (chosen 2026-12-08). Dependencies and model weights retain their own licenses (inspect their upstream repositories/model cards before redistribution).

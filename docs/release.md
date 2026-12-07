@@ -53,7 +53,7 @@ Checked boxes below record Phase 13 evidence, not a fresh release certification.
 - [ ] Manual runtime stop/restart, full zoom and assistive-technology acceptance remain separate optional checks.
 - [x] Reviewed screenshots use synthetic content and exclude personal account data.
 - [x] Known limitations/password advisory reviewed; Free plan/quotas preserved.
-- [ ] License chosen before authorizing general reuse.
+- [x] License chosen: MIT (2026-12-08).
 - [x] Live deployment checked on a laptop (2026-12-08); phone test pending.
 
 For a trusted local portfolio walkthrough, passing technical/local checks is useful readiness evidence. Do not call the project fully validated for public multi-user production until the remaining gates and infrastructure/abuse controls are addressed.

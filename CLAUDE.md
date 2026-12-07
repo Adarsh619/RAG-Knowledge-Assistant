@@ -104,5 +104,5 @@ docs/                    index docs/README.md: PRD, API, DATABASE, DEPLOY, DEBUG
 - ZeroGPU facts measured: anonymous guests get ~3 runs/day per IP (a runs limit, not 2 min); the owner's account pays real GPU time (~6–9 s per answer of 5 min/day).
 - Phase F (docs + legal): full docs set in `docs/`; `/terms` page (public, `src/app/(auth)/terms`), sign-up age/Terms line, "AI answers can be wrong" under AI answers, Hugging Face data line in the composer, no-advice line in `GENERAL_SYSTEM_PROMPT`, password minimum 12 (Supabase + form). HF Docker leftovers removed.
 - Owner settings done: 2FA on all accounts, GitHub ruleset `protect-main` (no deletion/force push), Dependabot alerts + security updates, secret scanning. Review Dependabot PRs before merging (they target `main`).
-- Pending: phone test on mobile data; screenshots; license.
+- Pending: phone test on mobile data; screenshots. Licensed MIT (`LICENSE`).
 - Later: signup captcha (Turnstile), per-user cap on owner-token answers, CSP, SMTP confirm emails, "Connect Hugging Face" OAuth spike, 10 MiB direct uploads, ingest batch tuning, keep chat Mode after a failed reply, conversation rename.
