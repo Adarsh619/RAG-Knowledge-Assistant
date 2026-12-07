@@ -6,6 +6,7 @@ import type { FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getSafeNextPath } from "@/lib/auth/redirect";
 import { ResendConfirmationForm } from "./resend-confirmation-form";
+import { Icon } from "@/components/ui/icon";
 
 export function AuthForm({
   mode,
@@ -18,6 +19,7 @@ export function AuthForm({
 }) {
   const submitting = useRef(false);
   const [pending, setPending] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(
     confirmationFailed
       ? "The confirmation link could not be completed. Try signing in first: your email may already be confirmed. If it is still unconfirmed, request a fresh link below and open it in the same browser."
@@ -126,17 +128,31 @@ export function AuthForm({
           <label htmlFor="password" className="mb-2 block text-sm font-medium">
             Password
           </label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            required
-            minLength={signingUp ? 6 : undefined}
-            autoComplete={signingUp ? "new-password" : "current-password"}
-            disabled={pending}
-            aria-describedby={signingUp ? "password-hint" : undefined}
-            className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm disabled:bg-slate-50"
-          />
+          <div className="relative">
+            <input
+              id="password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              required
+              minLength={signingUp ? 6 : undefined}
+              autoComplete={signingUp ? "new-password" : "current-password"}
+              disabled={pending}
+              aria-describedby={signingUp ? "password-hint" : undefined}
+              className="w-full rounded-xl border border-slate-200 py-3 pl-4 pr-12 text-sm disabled:bg-slate-50"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(shown => !shown)}
+              disabled={pending}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+              aria-controls="password"
+              title={showPassword ? "Hide password" : "Show password"}
+              className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-slate-500 hover:text-slate-900"
+            >
+              <Icon name={showPassword ? "eyeOff" : "eye"} width="18" height="18" />
+            </button>
+          </div>
           {signingUp && (
             <p id="password-hint" className="mt-2 text-xs text-slate-500">
               At least 6 characters; your project&apos;s password policy may require
