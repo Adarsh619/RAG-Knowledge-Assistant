@@ -8,6 +8,7 @@ import { ShellSlot, AiBadge, DemoNotice, useShell } from "@/components/shell-con
 import { parseDocumentScope, parseChatMode, CHAT_MODE_KEY } from "@/lib/ui/preferences";
 import type { ChatMode, GenerationRequest } from "@/types/chat";
 import { ChatSources } from "./chat-sources";
+import { AnswerText } from "./answer-text";
 import { readApiResponse, readTurnResponse } from "@/lib/http/client-response";
 import { generateOnSpace } from "@/lib/http/space-client";
 import { ConversationHistory } from "./conversation-history";
@@ -397,9 +398,12 @@ export function ChatWorkspace({
                 </p>
                 {message.role === "assistant" && message.rag?.status === "general" && <p className="answer-origin">Not based on your uploaded documents.</p>}
                 {message.role === "assistant" && message.rag?.status === "evidence" && <p className="answer-origin">Exact passages, not an AI-written answer.</p>}
-                <p className="text-sm leading-6 whitespace-pre-wrap wrap-anywhere">
-                  {message.rag?.status === "insufficient_context" ? "Your selected documents do not contain enough information to answer this question." : message.content}
-                </p>
+                {/* Model-written answers are formatted; questions and evidence quotes stay verbatim. */}
+                {message.role === "assistant" && (message.rag?.status === "generated" || message.rag?.status === "general")
+                  ? <AnswerText text={message.content} />
+                  : <p className="text-sm leading-6 whitespace-pre-wrap wrap-anywhere">
+                    {message.rag?.status === "insufficient_context" ? "Your selected documents do not contain enough information to answer this question." : message.content}
+                  </p>}
                 {message.role === "assistant" && message.rag?.status === "insufficient_context" && <div className="answer-actions"><button type="button" className="secondary-link" disabled={loading || historyBusy || activePending} onClick={() => { changeMode("general"); composerInput.current?.focus(); }}>Try General AI</button><button type="button" className="text-button" disabled={loading || historyBusy || activePending} onClick={() => { changeMode("documents"); requestAnimationFrame(() => document.getElementById("chat-document")?.focus()); }}>Change document scope</button></div>}
                 {message.role === "user" && message.status !== "completed" && <div className="mt-3 text-xs text-emerald-100">
                   <p>{message.status === "failed" ? "Saved question · reply failed." : "Saved question · reply pending. Refresh to check its status."}</p>
@@ -429,7 +433,7 @@ export function ChatWorkspace({
         {/* Hidden from screen readers while it grows; the saved answer is announced once complete. */}
         {streamText && <div aria-hidden="true" className="message-body assistant-message mb-4">
           <p className="mb-2 text-[11px] font-semibold text-emerald-800">Writing answer…</p>
-          <p className="text-sm leading-6 whitespace-pre-wrap wrap-anywhere">{streamText}</p>
+          <AnswerText text={streamText} />
         </div>}
         {activePending && !loading && <p className="pb-4">A saved reply is in progress. Refresh history; interrupted attempts can be retried after five minutes.</p>}
         {loading && <p className="pb-4">{isLocal
