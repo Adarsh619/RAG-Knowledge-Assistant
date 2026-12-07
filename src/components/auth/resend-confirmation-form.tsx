@@ -63,7 +63,7 @@ export function ResendConfirmationForm({ next }: { next: string }) {
   }
 
   return (
-    <details className="mt-6 border-t border-slate-100 pt-5">
+    <details className="mt-4 border-t border-slate-100 pt-4">
       <summary className="cursor-pointer text-sm font-semibold text-emerald-800">
         Resend confirmation email
       </summary>

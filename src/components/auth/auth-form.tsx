@@ -97,21 +97,21 @@ export function AuthForm({
   }
 
   return (
-    <div className="panel p-7 sm:p-9">
+    <div className="panel p-6 sm:p-8">
       <p className="text-[10px] font-bold tracking-[0.18em] text-emerald-700">
         YOUR KNOWLEDGE WORKSPACE
       </p>
-      <h1 className="mt-3 text-3xl font-semibold tracking-tight">
+      <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
         {signingUp ? "Create your account" : "Welcome back"}
       </h1>
-      <p className="mt-3 text-sm leading-6 text-slate-500">
+      <p className="mt-2 text-sm leading-6 text-slate-500">
         {signingUp
           ? "Create your private workspace for documents, grounded answers and saved conversations."
-          : "Sign in to your dashboard, local chat, and document workspace."}
+          : "Sign in to your dashboard, AI chat and document workspace."}
       </p>
-      <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         <div>
-          <label htmlFor="email" className="mb-2 block text-sm font-medium">
+          <label htmlFor="email" className="mb-1.5 block text-sm font-medium">
             Email
           </label>
           <input
@@ -121,11 +121,11 @@ export function AuthForm({
             required
             autoComplete="email"
             disabled={pending}
-            className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm disabled:bg-slate-50"
+            className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm disabled:bg-slate-50"
           />
         </div>
         <div>
-          <label htmlFor="password" className="mb-2 block text-sm font-medium">
+          <label htmlFor="password" className="mb-1.5 block text-sm font-medium">
             Password
           </label>
           <div className="relative">
@@ -138,7 +138,7 @@ export function AuthForm({
               autoComplete={signingUp ? "new-password" : "current-password"}
               disabled={pending}
               aria-describedby={signingUp ? "password-hint" : undefined}
-              className="w-full rounded-xl border border-slate-200 py-3 pl-4 pr-12 text-sm disabled:bg-slate-50"
+              className="w-full rounded-xl border border-slate-200 py-2.5 pl-4 pr-12 text-sm disabled:bg-slate-50"
             />
             <button
               type="button"
@@ -195,7 +195,7 @@ export function AuthForm({
               : "Sign in"}
         </button>
       </form>
-      <p className="mt-6 text-center text-sm text-slate-500">
+      <p className="mt-4 text-center text-sm text-slate-500">
         {signingUp ? "Already have an account?" : "New to Groundwork?"}{" "}
         <Link
           href={`${signingUp ? "/login" : "/signup"}?next=${encodeURIComponent(destination)}`}
@@ -205,7 +205,7 @@ export function AuthForm({
         </Link>
       </p>
       {!signingUp && <ResendConfirmationForm next={destination} />}
-      <p className="mt-6 border-t border-slate-100 pt-5 text-center text-xs leading-5 text-slate-400">
+      <p className="mt-4 border-t border-slate-100 pt-4 text-center text-xs leading-5 text-slate-400">
         Your documents and conversations belong to your account.
         <br />
         Answers are based on passages from your own documents, with sources you can check.

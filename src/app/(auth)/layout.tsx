@@ -9,11 +9,11 @@ export default function AuthLayout({
   return (
     <main
       id="main-content"
-      className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-10"
+      className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-6"
     >
       <Link
         href="/login"
-        className="mb-7 flex items-center justify-center gap-3"
+        className="mb-5 flex items-center justify-center gap-3"
       >
         <span className="rounded-xl bg-emerald-800 p-3 text-white">
           <Icon name="book" />
