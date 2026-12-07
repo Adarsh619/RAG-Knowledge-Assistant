@@ -21,7 +21,7 @@ const chunk = { documentId: doc, chunkId: randomUUID(), chunkIndex: 0, originalF
 const sources = buildRagSources([chunk]);
 const docRag = { status: "generated", chatMode: "documents", model: "Qwen/Qwen3-4B-Instruct-2507",
   retrievedChunkCount: 1, contextChunkCount: 1, contextBytes: 120 };
-const KEYS = ["LLM_MODE", "LOCAL_RUNTIME", "TURN_SIGNING_SECRET"];
+const KEYS = ["LLM_MODE", "LOCAL_RUNTIME", "TURN_SIGNING_SECRET", "HF_TOKEN", "NEXT_PUBLIC_GENERATION_SPACE"];
 async function withEnv(values, run) {
   const old = Object.fromEntries(KEYS.map(key => [key, process.env[key]]));
   try {
@@ -66,7 +66,7 @@ async function prepare(f, chatMode = "documents", reply) {
 }
 
 test("Turn tokens bind the server's decision and reject tampering, other conversations and expiry", () => {
-  const payload = { conversationId: id, requestId: randomUUID(), attemptId: randomUUID(), sources, rag: docRag };
+  const payload = { conversationId: id, requestId: randomUUID(), attemptId: randomUUID(), sources, rag: docRag, prompt: { system: "s", user: "u" } };
   const token = signTurnToken(payload, SECRET, 1000);
   assert.deepEqual(verifyTurnToken(token, id, SECRET, 2000), { ...payload, expiresAt: 1000 + TURN_TOKEN_TTL_MS });
   const [body, sig] = token.split(".");
@@ -173,3 +173,46 @@ test("Space client maps names to hf.space hosts and parses the answer stream", a
     await assert.rejects(generateOnSpace("a/b", { system: "s", user: "u" }, () => {}, AbortSignal.timeout(5000)), /ended before completing/);
   } finally { globalThis.fetch = original; }
 });
+
+test("Server fallback generates with the owner's token, streams, and degrades to evidence", () => withEnv({ ...ENV, HF_TOKEN: "hf_test_owner", NEXT_PUBLIC_GENERATION_SPACE: "Deadpool1999/groundwork-llm" }, async () => {
+  const original = globalThis.fetch;
+  const sse = text => new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(text)); c.close(); } }));
+  const calls = [];
+  try {
+    globalThis.fetch = async (url, init) => {
+      calls.push({ url: String(url), auth: init?.headers?.Authorization, body: init?.body });
+      return init?.method === "POST" ? Response.json({ event_id: "srv" })
+        : sse('event: generating\ndata: ["Cedar"]\n\nevent: complete\ndata: ["Cedar-47 is the project."]\n\n');
+    };
+    const f = fixture();
+    const { rid, body } = await prepare(f);
+    const streamed = await handleTurnCompletion(new Request(`http://localhost/api/conversations/${id}/messages/complete`, {
+      method: "POST", headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
+      body: JSON.stringify({ token: body.token, outcome: "server", content: "" }) }), f.context, id);
+    const events = (await streamed.text()).trim().split("\n").map(line => JSON.parse(line));
+    assert.deepEqual(events.slice(0, 2).map(e => e.text), ["Cedar", "-47 is the project."]);
+    assert.equal(events.at(-1).data.assistantMessage.content, "Cedar-47 is the project.");
+    assert.deepEqual(events.at(-1).data.assistantMessage.sources, sources);
+    assert.equal(f.rows.get(rid).user.status, "completed");
+    assert.ok(calls.every(c => c.auth === "Bearer hf_test_owner"), "owner token on both Space calls");
+    assert.deepEqual(JSON.parse(calls[0].body).data, ["Answer from passages.", "{\"question\":\"What is Cedar-47?\"}"], "prompt comes from the signed token");
+
+    globalThis.fetch = async (url, init) => init?.method === "POST" ? Response.json({ event_id: "x" })
+      : sse('event: error\ndata: {"error":"You have exceeded your ZeroGPU quota"}\n\n');
+    const g = fixture();
+    const second = await prepare(g);
+    const fallback = await handleTurnCompletion(post("/complete", { token: second.body.token, outcome: "server" }), g.context, id);
+    assert.equal((await fallback.json()).assistantMessage.rag.status, "evidence");
+  } finally { globalThis.fetch = original; }
+}));
+
+test("Server fallback without an owner token never calls the Space", () => withEnv(ENV, async () => {
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => assert.fail("No Space call without HF_TOKEN");
+    const f = fixture();
+    const { body } = await prepare(f);
+    const response = await handleTurnCompletion(post("/complete", { token: body.token, outcome: "server" }), f.context, id);
+    assert.equal((await response.json()).assistantMessage.rag.status, "evidence");
+  } finally { globalThis.fetch = original; }
+}));

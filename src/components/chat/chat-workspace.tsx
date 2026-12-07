@@ -196,21 +196,27 @@ export function ChatWorkspace({
   // answer on the ZeroGPU Space, then the server saves it with the sources it chose.
   async function completeInBrowser(conversationId: string, request: GenerationRequest,
     onText: (text: string) => void, signal: AbortSignal): Promise<ConversationTurnResponse> {
-    let outcome: "generated" | "evidence" = "generated", content = "";
+    let outcome: "generated" | "server" = "generated", content = "";
     try {
       if (!GENERATION_SPACE) throw new Error("No answer generator is configured.");
       content = await generateOnSpace(GENERATION_SPACE, request.prompt, onText,
         AbortSignal.any([signal, AbortSignal.timeout(150000)]));
     } catch {
       if (signal.aborted) throw new Error("The request was cancelled.");
-      outcome = "evidence";
+      // This visitor's guest GPU quota is used up: the server retries with the site's shared quota,
+      // and saves evidence passages if that is used up too.
+      outcome = "server";
       setStreamText(null);
-      setNotice("The free GPU is busy or today’s limit was reached, so this answer shows the evidence passages instead.");
     }
-    return api<ConversationTurnResponse>(`/api/conversations/${conversationId}/messages/complete`, {
-      method: "POST", headers: { "Content-Type": "application/json" },
+    const response = await fetch(`/api/conversations/${conversationId}/messages/complete`, {
+      method: "POST", cache: "no-store", signal,
+      headers: { "Content-Type": "application/json", Accept: "application/x-ndjson, application/json" },
       body: JSON.stringify({ token: request.token, outcome, content }),
     });
+    const saved = await readTurnResponse<ConversationTurnResponse>(response, onText);
+    if (saved.assistantMessage.rag?.status === "evidence")
+      setNotice("The free GPU is busy or today’s limit was reached, so this answer shows the evidence passages instead.");
+    return saved;
   }
 
   async function submitTurn(message: string, requestId: string, scope: string | null, requestedMode: ChatMode = chatMode) {

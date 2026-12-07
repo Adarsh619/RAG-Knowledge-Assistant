@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { RagSource, RagSummary } from "../../types/rag.ts";
+import type { GenerationPrompt } from "../../types/chat.ts";
 
 // Browser-generated turns round-trip through the client between "prepare" and "complete".
 // The server signs what it decided (IDs, sources, summary) so the browser can only add
@@ -11,6 +12,8 @@ export interface TurnTokenPayload {
   attemptId: string;
   sources: RagSource[];
   rag: RagSummary;
+  /** Kept so the server can generate itself when the visitor's own GPU quota is used up. */
+  prompt: GenerationPrompt;
   expiresAt: number;
 }
 
@@ -36,7 +39,7 @@ export function signTurnToken(payload: Omit<TurnTokenPayload, "expiresAt">, secr
 
 export function verifyTurnToken(token: unknown, conversationId: string, secret = getTurnSigningSecret(), now = Date.now()): TurnTokenPayload {
   const invalid = () => new TurnTokenError("This reply can no longer be saved. Refresh the conversation and retry.");
-  if (typeof token !== "string" || token.length > 16384) throw invalid();
+  if (typeof token !== "string" || token.length > 32768) throw invalid();
   const [body, signature, extra] = token.split(".");
   if (!body || !signature || extra !== undefined) throw invalid();
   const expected = Buffer.from(mac(body, secret));

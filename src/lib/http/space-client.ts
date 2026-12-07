@@ -7,17 +7,20 @@ export function spaceOrigin(space: string) {
   return `https://${space.toLowerCase().replace(/[._]/g, "-").replace("/", "-")}.hf.space`;
 }
 
+// Browsers call without a token (the visitor's own guest quota). The server passes the
+// owner's HF token so its quota pays when the visitor's runs out.
 export async function generateOnSpace(
-  space: string, prompt: GenerationPrompt, onText: (delta: string) => void, signal: AbortSignal,
+  space: string, prompt: GenerationPrompt, onText: (delta: string) => void, signal: AbortSignal, token?: string,
 ): Promise<string> {
   const origin = spaceOrigin(space);
+  const auth: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
   const start = await fetch(`${origin}/gradio_api/call/generate`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, signal,
+    method: "POST", headers: { "Content-Type": "application/json", ...auth }, signal,
     body: JSON.stringify({ data: [prompt.system, prompt.user] }),
   });
   const { event_id: eventId } = await start.json() as { event_id?: string };
   if (!start.ok || !eventId) throw new Error("The answer generator did not accept the request.");
-  const stream = await fetch(`${origin}/gradio_api/call/generate/${encodeURIComponent(eventId)}`, { signal });
+  const stream = await fetch(`${origin}/gradio_api/call/generate/${encodeURIComponent(eventId)}`, { headers: auth, signal });
   if (!stream.ok || !stream.body) throw new Error("The answer generator is unavailable.");
   // Server-sent events: "event: generating|complete|error" followed by "data: [<full text so far>]".
   const reader = stream.body.pipeThrough(new TextDecoderStream()).getReader();

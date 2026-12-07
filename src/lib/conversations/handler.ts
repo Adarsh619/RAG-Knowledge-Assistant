@@ -7,6 +7,7 @@ import { ConversationError, type ConversationRepository } from "./repository.ts"
 import { InputError, isSameOrigin, readLimitedBody } from "../storage/document-handler.ts";
 import { TurnTokenError, signTurnToken, verifyTurnToken } from "./turn-token.ts";
 import { buildEvidenceAnswer } from "../rag/evidence.ts";
+import { generateOnSpace } from "../http/space-client.ts";
 
 export interface ConversationContext extends SearchContext { conversations: ConversationRepository }
 function json(body: unknown, status = 200) {
@@ -28,10 +29,10 @@ function offset(request: Request) {
   if (!/^\d{1,6}$/.test(value)) throw new InputError("Invalid history offset.", 400);
   return Number(value);
 }
-async function body(request: Request, keys: string[]) {
+async function body(request: Request, keys: string[], limit = 24576) {
   if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json")
     throw new InputError("Send JSON for this request.", 415);
-  const bytes = await readLimitedBody(request, 24576);
+  const bytes = await readLimitedBody(request, limit);
   let parsed: unknown;
   try { parsed = JSON.parse(new TextDecoder().decode(bytes)); }
   catch { throw new InputError("Send valid JSON.", 400); }
@@ -99,7 +100,7 @@ export async function handleConversationTurn(
         const reply = await generated.json() as ChatResponse;
         if (reply.deferred && reply.rag) {
           // The browser generates; the turn stays pending until /complete returns the text.
-          const token = signTurnToken({ conversationId: id, requestId, attemptId, sources: reply.sources, rag: reply.rag });
+          const token = signTurnToken({ conversationId: id, requestId, attemptId, sources: reply.sources, rag: reply.rag, prompt: reply.deferred });
           return json({ stage: "generate", prompt: reply.deferred, token } satisfies GenerationRequest);
         }
         return json(await context!.conversations.complete(id, requestId, attemptId, reply));
@@ -126,24 +127,43 @@ export async function handleTurnCompletion(request: Request, context: Conversati
   let pending: { requestId: string; attemptId: string } | null = null;
   try {
     gate(request, context); requireUuid(id, "conversation");
-    const input = await body(request, ["token", "outcome", "content"]);
+    const input = await body(request, ["token", "outcome", "content"], 65536);
     const turn = verifyTurnToken(input.token, id);
     pending = { requestId: turn.requestId, attemptId: turn.attemptId };
     const save = (content: string, rag = turn.rag) => context!.conversations.complete(id, turn.requestId, turn.attemptId,
       { mode: "local", message: { role: "assistant", content }, sources: turn.sources, rag });
+    const valid = (content: unknown) => {
+      const text = typeof content === "string" ? content.trim() : "";
+      return text && text.length <= 12000 && !/<\/?think>/i.test(text) ? text : null;
+    };
+    // GPU unavailable: document turns degrade to their evidence; general turns have none.
+    const unavailable = async () => {
+      if (turn.sources.length)
+        return json(await save(buildEvidenceAnswer(turn.sources), { ...turn.rag, status: "evidence", model: null }));
+      await failPending(context, id, pending);
+      return json({ error: GPU_UNAVAILABLE_MESSAGE }, 503);
+    };
     if (input.outcome === "generated") {
-      const content = typeof input.content === "string" ? input.content.trim() : "";
-      if (!content || content.length > 12000 || /<\/?think>/i.test(content))
-        throw new InputError("The generated answer was empty or invalid. Retry the question.", 422);
+      const content = valid(input.content);
+      if (!content) throw new InputError("The generated answer was empty or invalid. Retry the question.", 422);
       return json(await save(content));
     }
-    // GPU unavailable: document turns degrade to their evidence; general turns have none.
-    if (input.outcome === "evidence" && turn.sources.length)
-      return json(await save(buildEvidenceAnswer(turn.sources), { ...turn.rag, status: "evidence", model: null }));
-    if (input.outcome !== "evidence" && input.outcome !== "failed")
-      throw new InputError("Unsupported completion outcome.", 400);
-    await failPending(context, id, pending);
-    return json({ error: GPU_UNAVAILABLE_MESSAGE }, 503);
+    if (input.outcome === "server") {
+      // The visitor's guest quota is used up: generate with the owner's token, streamed like other turns.
+      const finish = async (onText?: (text: string) => void) => {
+        const space = process.env.NEXT_PUBLIC_GENERATION_SPACE?.trim(), token = process.env.HF_TOKEN?.trim();
+        let content: string | null = null;
+        try {
+          if (space && token) content = valid(await generateOnSpace(space, turn.prompt, onText ?? (() => {}),
+            AbortSignal.any([request.signal, AbortSignal.timeout(150000)]), token));
+        } catch { /* Owner quota exhausted, Space asleep or unreachable: fall back below. */ }
+        try { return content ? json(await save(content)) : await unavailable(); }
+        catch (cause) { await failPending(context, id, pending); return error(cause); }
+      };
+      return wantsStream(request) ? streamTurn(finish) : await finish();
+    }
+    if (input.outcome === "evidence" || input.outcome === "failed") return await unavailable();
+    throw new InputError("Unsupported completion outcome.", 400);
   } catch (cause) {
     await failPending(context, id, pending);
     return error(cause);
