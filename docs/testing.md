@@ -2,7 +2,37 @@
 
 [Documentation index](README.md) · [Local setup](setup.md)
 
-The final UI pass recorded 218 passing tests, TypeScript, lint and production build. This is historical evidence; the documentation-only review on 2026-10-21 did not rerun those checks.
+**Latest run (2026-12-08):** TypeScript, lint and **251/251** offline tests pass. There is no CI: run the checks locally before every commit. Earlier records (218 tests in the final UI pass) are historical.
+
+## Test suites
+
+| Suite (`npm run test:<name>`) | Covers |
+| --- | --- |
+| `chat`, `auth`, `storage` | Chat input, sessions/redirects, upload type/size/path checks |
+| `pdf`, `chunking` | Page-aware extraction, chunk size/overlap/page boundaries |
+| `embeddings`, `embeddings:model` | MiniLM dimension/normalisation (the model test needs prepared files) |
+| `ingestion`, `retrieval`, `rag` | Repository contracts, owner-only search, thresholds, prompt budgets, abstention |
+| `citations`, `conversations` | Source provenance, saved turns, retries, leases, streaming events |
+| `hardening`, `ui`, `chat-modes` | Same-origin checks, limits, UI helpers, Documents/General/Auto dispatch |
+| `embedded`, `evidence`, `zerogpu` | Embedded runtime, Evidence answers, signed turn tokens (tamper/expiry), prepare → complete, guest → server → evidence fallback, Space client |
+| `markdown` | Safe markdown subset used for answers |
+
+All suites use offline fakes: no real network, model or GPU. They never spend ZeroGPU quota.
+
+## Live QA checklist (deployed site)
+
+Run after each deploy to `main`, on a laptop and a phone:
+
+1. `/api/health` → `{"ok":true}`.
+2. Sign up (12+ character password, Terms link visible) and sign in; sign out.
+3. Upload a small PDF → Process for AI → Ready.
+4. Documents question → streamed answer, "AI answers can be wrong. Check the sources." and Sources with correct page.
+5. Unrelated question → not-enough-evidence message, no sources.
+6. General AI question → "General AI answer" label, no sources.
+7. Reload → history and evidence restored.
+8. Composer shows the Hugging Face data line; `/terms` opens.
+
+**Quota caveats:** each live answer uses real ZeroGPU quota (a visitor's ~3 guest runs/day per IP, then the owner's 5 GPU-min/day). Test sparingly; to test the Evidence fallback without spending quota use `LOCAL_RUNTIME=evidence` locally. Quotas reset on a rolling 24-hour window.
 
 ## Automated checks
 
@@ -21,7 +51,7 @@ Tests cover offline auth/session/redirect fixtures, file type/size/path checks, 
 
 ## Single-user browser acceptance
 
-Run the production build locally on loopback with local Ollama available. Use disposable synthetic documents only; generated fixtures are ignored under `.setup-cache/`.
+*(Original local checklist, Ollama runtime.)* Run the production build locally on loopback with local Ollama available. Use disposable synthetic documents only; generated fixtures are ignored under `.setup-cache/`.
 
 1. Sign up/confirm or sign in directly in the app. Never give test automation/chat your password. Test an invalid password and a signed-out protected route; reload and confirm the legitimate session persists. Sign out and verify APIs return 401. If using an existing session, record that fresh signup/login/logout were not rerun.
 2. Upload a text PDF ≤4 MiB; verify listing/name/size/date and refresh. Reject `.txt`, a false PDF header, an empty file and >4 MiB. Existing scripts can generate these fixtures without real private data.

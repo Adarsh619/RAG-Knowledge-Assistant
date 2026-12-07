@@ -134,7 +134,7 @@ export function AuthForm({
               name="password"
               type={showPassword ? "text" : "password"}
               required
-              minLength={signingUp ? 6 : undefined}
+              minLength={signingUp ? 12 : undefined}
               autoComplete={signingUp ? "new-password" : "current-password"}
               disabled={pending}
               aria-describedby={signingUp ? "password-hint" : undefined}
@@ -155,8 +155,7 @@ export function AuthForm({
           </div>
           {signingUp && (
             <p id="password-hint" className="mt-2 text-xs text-slate-500">
-              At least 6 characters; your project&apos;s password policy may require
-              more.
+              At least 12 characters.
             </p>
           )}
         </div>
@@ -174,6 +173,12 @@ export function AuthForm({
             className="rounded-xl bg-emerald-50 p-3 text-sm leading-5 text-emerald-800"
           >
             {success}
+          </p>
+        )}
+        {signingUp && (
+          <p className="text-xs leading-5 text-slate-500">
+            By creating an account you confirm you are 16 or older and agree to the{" "}
+            <Link href="/terms" className="font-semibold text-emerald-800 hover:underline">Terms and privacy</Link>.
           </p>
         )}
         <button
@@ -204,6 +209,8 @@ export function AuthForm({
         Your documents and conversations belong to your account.
         <br />
         Answers are based on passages from your own documents, with sources you can check.
+        <br />
+        <Link href="/terms" className="hover:underline">Terms and privacy</Link>
       </p>
     </div>
   );

@@ -4,7 +4,7 @@
 
 ## Local setup
 
-Use Node.js **24 or later**, npm, Git, an existing Supabase Free project and Ollama. This project contains native PDF/ONNX dependencies, so run it in a Node environment, not an Edge runtime.
+Use Node.js **24 or later**, npm, Git and an existing Supabase Free project. For local AI answers you need **one** of: Ollama (default), the embedded model, or the ZeroGPU Space (same as the live site). This project contains native PDF/ONNX dependencies, so run it in a Node environment, not an Edge runtime.
 
 For a fresh checkout, install the locked dependencies deliberately:
 
@@ -50,3 +50,27 @@ npm run start -- --hostname 127.0.0.1
 ```
 
 Stop the dev server before building/running production in the same checkout. Never bind the app to a public interface as a shortcut to deployment.
+
+## Using the ZeroGPU Space locally (same as live)
+
+To run locally exactly like the live site, set in `.env.local`:
+
+```bash
+LLM_MODE=local
+LOCAL_RUNTIME=zerogpu
+NEXT_PUBLIC_GENERATION_SPACE=Deadpool1999/groundwork-llm
+TURN_SIGNING_SECRET=<32+ random characters>
+# optional, server-only: HF_TOKEN=<your HF Read token>
+```
+
+Generate the secret with `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`. Each answer uses real ZeroGPU quota. `LOCAL_RUNTIME=evidence` runs without any model. Production deployment: [Deploy](DEPLOY.md).
+
+## Useful commands
+
+| Command | Does |
+| --- | --- |
+| `npm run dev` | Dev server on :3000 |
+| `npm run typecheck` / `npm run lint` / `npm test` | Checks (251 offline tests) |
+| `npm run build` | Production build (stop the dev server first) |
+| `npm run embeddings:prepare` / `npm run models:prepare` | Download pinned MiniLM / MiniLM + embedded LLM |
+| `npm run local:check` | Read-only Ollama inventory check |

@@ -1,5 +1,16 @@
 # Workspace UI enhancement
 
+## December 2026 additions
+
+- **Formatted answers:** AI answers render a safe markdown subset (headings, lists, bold/italic, inline code, code blocks) via `parseMarkdown` → React elements (`.answer-markdown` styles). Questions and Evidence quotes stay verbatim.
+- **Answer labels:** "Based on your documents", "General AI answer", "Evidence from your documents"; AI-written answers add "AI answers can be wrong." (plus "Check the sources." for document answers).
+- **Composer:** a one-line notice that the question and matching passages go to the Hugging Face GPU Space, with a Terms link (ZeroGPU runtime only). A free-demo notice explains the daily GPU limit.
+- **Short laptop screens:** a media query (`min-width: 640px and max-height: 860px`) gives the conversation more height.
+- **Sign-in/sign-up:** show/hide password toggle (`aria-pressed`, `aria-controls`), inputs stay dark while pending, 12-character minimum on sign-up, age/Terms line, Terms link in the footer.
+- **Terms and privacy page** at `/terms` (public, uses the auth layout).
+- Tokens: colours and spacing are CSS variables in `src/app/globals.css` (`--canvas`, `--surface`, `--ink`, `--muted`, `--accent`, …) with `[data-theme="dark"]` overrides; Tailwind slate classes are remapped there for dark mode.
+
+
 The subsequent [final UI refinement](final-ui-ux.md) adds dedicated protected Account and Settings pages, shared action menus, a more compact chat layout and native PDF drop handling. Account/Settings now use pages rather than the earlier dialogs described below.
 
 The application shell now has an icon/label navigation sidebar, main workspace and independently collapsible context panel. Below 1024px both sidebars become modal slide-overs. Mobile drawers support Escape, focus containment and focus restoration. Account and destructive-action dialogs use the native HTML dialog element.

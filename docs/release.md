@@ -1,6 +1,6 @@
 # Release strategy
 
-## Full local RAG — supported target
+## Full local RAG — development
 
 Run Next.js, prepared offline MiniLM and Ollama on the same computer. Keep Next.js and Ollama bound to loopback. Supabase Free hosts Auth, private Storage and PostgreSQL/pgvector. This enables the full document/chat workflow without a hosted inference API.
 
@@ -17,9 +17,11 @@ npm run start -- --hostname 127.0.0.1
 
 Open `http://localhost:3000`, authenticate, upload → Process for AI → wait for Ready → Chat. Stop the dev server before building or starting the production server in the same checkout. No setup script automatically pulls the generative model or starts a cloud provider.
 
-## Free hosted demo — Hugging Face Docker Space
+## Live free deployment — Vercel + Supabase + ZeroGPU (current)
 
-The embedded runtime (`LOCAL_RUNTIME=embedded`) runs generation inside the Next.js process, so one container on a free CPU Space can serve full RAG with no Ollama process, GPU or paid API. See [Hugging Face deployment](deployment-huggingface.md). The sections below describe the original Ollama-only release reasoning, which still applies to Ollama.
+Since 2026-12-08 the full app runs at **https://groundwork-rag-sooty.vercel.app** on free plans: Vercel Hobby hosts Next.js (MiniLM embeddings run there), Supabase Free stores data, and a free Hugging Face ZeroGPU Space generates answers. Step-by-step instructions: [Deploy](DEPLOY.md). The HF Docker Space plan was dropped because Docker Spaces need a paid PRO plan.
+
+> The sections below are the original (October 2026) local-only release reasoning. They still describe the Ollama runtime, but "Why not deploy to Vercel" is superseded: generation now runs on the ZeroGPU Space, not on the Vercel server.
 
 ## Public portfolio presentation — recommended
 
@@ -52,5 +54,6 @@ Checked boxes below record Phase 13 evidence, not a fresh release certification.
 - [x] Reviewed screenshots use synthetic content and exclude personal account data.
 - [x] Known limitations/password advisory reviewed; Free plan/quotas preserved.
 - [ ] License chosen before authorizing general reuse.
+- [x] Live deployment checked on a laptop (2026-12-08); phone test pending.
 
 For a trusted local portfolio walkthrough, passing technical/local checks is useful readiness evidence. Do not call the project fully validated for public multi-user production until the remaining gates and infrastructure/abuse controls are addressed.

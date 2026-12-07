@@ -1,21 +1,21 @@
----
-title: Groundwork RAG Knowledge Assistant
-emoji: 📚
-colorFrom: green
-colorTo: gray
-sdk: docker
-app_port: 7860
-pinned: false
-short_description: Private PDF Q&A with grounded answers and citations
----
-
 # Groundwork — RAG Knowledge Assistant
 
-A private PDF knowledge assistant built with Next.js, Supabase and local AI. Upload documents, ask grounded questions, inspect the source evidence, and resume saved conversations. The RAG pipeline is implemented directly in TypeScript without a RAG framework.
+Private PDF Q&A: upload PDFs, ask questions, and get answers grounded in the exact passages they came from, with page-level citations. The RAG pipeline is written by hand in TypeScript, without a RAG framework.
 
-**Release target:** a portfolio application with a Supabase Free backend, at zero cost. Generation runs on the same machine as Next.js — either through a local Ollama process, or embedded inside the Next.js process with Transformers.js. The embedded mode powers a free Hugging Face Docker Space demo; see [Hugging Face deployment](docs/deployment-huggingface.md). No paid AI APIs are used.
+**Live demo: https://groundwork-rag-sooty.vercel.app** — free, works on any device. Sign up with any email (no confirmation).
 
-> The block at the top of this file is Hugging Face Space configuration (it renders as a small table on GitHub).
+Runs at **$0**: Vercel Hobby (app + embeddings), Supabase Free (auth, files, Postgres + pgvector) and a free Hugging Face ZeroGPU Space (Qwen3 4B answers). When the free GPU quota runs out, document questions still get an **Evidence answer** with the exact passages. No paid AI API is used.
+
+## Quick start (local)
+
+```bash
+npm ci
+cp .env.example .env.local   # fill in your Supabase URL + publishable key
+npm run embeddings:prepare
+npm run dev
+```
+
+Then follow [Setup](docs/setup.md) to pick an AI runtime (Ollama, embedded or the ZeroGPU Space). Deploying your own copy: [Deploy](docs/DEPLOY.md).
 
 ## Features
 
@@ -25,7 +25,8 @@ A private PDF knowledge assistant built with Next.js, Supabase and local AI. Upl
 - Offline MiniLM embeddings: normalized 384-dimensional vectors.
 - Transactional ingestion/re-ingestion into PostgreSQL and pgvector.
 - Exact cosine retrieval across your ready documents or one selected document.
-- Grounded local Ollama answers, with an insufficient-evidence response before generation when retrieval is empty.
+- Grounded answers generated on a free GPU (or local Ollama), streamed and formatted, with an insufficient-evidence response before generation when retrieval is empty.
+- Fallback chain: visitor's free GPU quota → site's GPU quota → Evidence answer with exact passages.
 - Expandable sources derived from the actual context passages, including filenames, physical PDF pages and excerpts.
 - Saved conversations and original citation snapshots; retries and duplicate-request protection.
 - Responsive workspace with collapsible navigation, contextual details, account settings, and locally persisted Light/Dark/System themes.
@@ -42,28 +43,25 @@ A private PDF knowledge assistant built with Next.js, Supabase and local AI. Upl
 | Authentication/backend | Supabase Auth, private Storage, PostgreSQL, pgvector |
 | PDF extraction | `pdf-parse`, running server-side |
 | Embeddings | `@huggingface/transformers`, `Xenova/all-MiniLM-L6-v2`, CPU/q8 |
-| Generation | Local Ollama, `qwen3:4b-instruct`, GGUF/Q4_K_M |
+| Generation | Live: Hugging Face ZeroGPU Space, `Qwen/Qwen3-4B-Instruct-2507` (pinned). Local: Ollama `qwen3:4b-instruct` or embedded Qwen3 ONNX |
+| Hosting | Vercel Hobby, Supabase Free, UptimeRobot — all free, no card |
 | Validation | Node test runner, TypeScript, ESLint, production build |
 
 ## Documentation
 
-Start at the **[documentation index](docs/README.md)**. Each topic has its own file:
+Start at the **[documentation index](docs/README.md)**. Key guides: [PRD](docs/PRD.md) · [Architecture](docs/architecture.md) · [API](docs/API.md) · [Database](docs/DATABASE.md) · [Deploy](docs/DEPLOY.md) · [Security](docs/security.md) · [Testing](docs/testing.md) · [Debugging](docs/DEBUGGING.md) · [Implementation history](docs/IMPLEMENTATION.md).
 
-| Topic | Guide |
-| --- | --- |
-| Install and run locally | [Setup](docs/setup.md) |
-| Environment variables and provider safeguards | [Configuration](docs/configuration.md) |
-| Auth, private Storage and migrations | [Supabase setup](docs/supabase-setup.md) |
-| Everyday document and chat workflow | [User guide](docs/user-guide.md) |
-| Local/hosted components and data flow | [Architecture](docs/architecture.md) |
-| Ingestion, retrieval, modes and citations | [Pipeline walkthrough](docs/pipelines.md) |
-| Ownership, privacy and residual risks | [Security](docs/security.md) |
-| Automated and manual validation | [Testing](docs/testing.md) |
-| Local release and public showcase strategy | [Release](docs/release.md) |
-| Source folders | [Project structure](docs/project-structure.md) |
-| Current constraints and future ideas | [Limitations](docs/limitations.md) |
-| Project description, skills and licensing | [Portfolio](docs/portfolio.md) |
-| UI design and recorded validation | [UI report](docs/final-ui-ux.md) |
+## Project structure
+
+```text
+src/app/          pages (auth, protected workspace, /terms) and API routes
+src/lib/          RAG pipeline, embeddings, retrieval, AI runtimes, conversations, Supabase
+src/components/   workspace UI, chat, documents
+space/            Hugging Face ZeroGPU Space (Gradio app)
+supabase/         storage policy + migrations (run in order)
+scripts/          offline test suites and model preparation
+docs/             documentation
+```
 
 ## Screenshots
 
@@ -83,6 +81,6 @@ See [the final UI refinement report](docs/final-ui-ux.md) for the polished shell
 
 ## Project status
 
-The final UI refinement recorded passing TypeScript, lint, 218 automated tests and a production build. These are historical validation results, not checks rerun on every checkout. Two-real-user manual ownership acceptance remains pending. See the [testing guide](docs/testing.md) and [release gates](docs/release.md).
+Live since 2026-12-08. TypeScript, lint and 251 offline tests pass. Pending: phone test, two-real-user isolation check, fresh screenshots, license choice. See [limitations](docs/limitations.md) and [implementation history](docs/IMPLEMENTATION.md).
 
-Documentation was reconciled with the implementation on 2026-10-21. This documentation-only review did not install dependencies, modify the application/database, call inference APIs or perform deployment.
+Use of the live demo is covered by its [Terms and privacy](https://groundwork-rag-sooty.vercel.app/terms) page.

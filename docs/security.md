@@ -1,4 +1,66 @@
-# Security review — Phase 13
+# Security
+
+[Documentation index](README.md) · [Database](DATABASE.md) · [Integrations](INTEGRATIONS.md)
+
+## Current state (2026-12-08, live deployment)
+
+Checklists are tracked in the owner's Notion **Security Checklist** and **AI Legal Checklist** (rows with Project = Groundwork).
+
+### Authentication
+
+- Supabase email/password with cookie sessions, refreshed by middleware; protected pages and every API route (except `/api/health`) check the user server-side.
+- Minimum password length **12** (Supabase setting + sign-up form). Leaked-password protection is a paid feature and stays off.
+- **Confirm email is off** because Supabase's free sender only reaches project members. Risk: bot sign-ups. Planned: free SMTP and a Turnstile captcha.
+- Access tokens expire after 1 hour; refresh sessions do not time out on the Free plan.
+
+### App controls
+
+| Control | How |
+| --- | --- |
+| Data access | RLS owner-only on every table and Storage folder; explicit owner filters; anonymous role has no table grants; publishable key only, no service-role key |
+| Input limits | Body byte caps, unknown fields rejected, PDF ≤ 4 MiB / 100 pages / 200,000 chars, prompt ≤ 7,000 bytes, Space input ≤ 9,000 chars, answer ≤ 12,000 chars |
+| Same-origin | Mutations reject cross-origin requests |
+| Signed turns | Prepared ZeroGPU turns are HMAC-SHA256 signed with `TURN_SIGNING_SECRET`, expire after 6 minutes; the browser can add answer text only |
+| Rate limits | ZeroGPU quotas and one generation per process. **No per-user limiter yet** (planned: daily cap on owner-token answers) |
+| Headers | `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, no `X-Powered-By`. No CSP yet |
+| Output | Model text rendered as safe markdown → React elements, never raw HTML; citations come from retrieval |
+| Health route | Returns only `{ok}`; treats Postgres `42501` (permission denied) as "reachable" |
+
+### Secrets inventory (names only)
+
+| Name | Where | Scope |
+| --- | --- | --- |
+| `TURN_SIGNING_SECRET` | Vercel (Sensitive), owner's `.env.local` | Server-only |
+| `HF_TOKEN` | Vercel (Sensitive), owner's `.env.local` | Server-only, HF **Read** token |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Vercel, `.env.local` | Public by design; RLS is the boundary |
+
+`.env.local` is git-ignored; only `.env.example` (blank values) is committed. GitHub push protection / secret scanning is on.
+
+### Repository and supply chain
+
+- GitHub ruleset `protect-main`: no deletion, no force pushes on `main`.
+- Dependabot alerts and security updates on; PRs are reviewed before merging.
+- Exact versions for runtime dependencies; lockfile committed; models pinned by revision.
+- No GitHub Actions workflows (Vercel builds via its GitHub app).
+
+### Accounts
+
+2FA is on for GitHub, Vercel, Supabase, Hugging Face and UptimeRobot (owner confirmed 2026-12-08).
+
+### Privacy and AI disclosure
+
+- `/terms` (Terms and privacy) states: AI can be wrong, no professional advice, minimum age 16, acceptable use, what data goes to Supabase, Vercel and the HF Space, retention and deletion.
+- Sign-up requires agreeing to the terms; the composer says the question and matching passages are sent to the Hugging Face GPU Space.
+- Every answer is labelled by origin; AI-written answers say they can be wrong.
+- EU AI Act: a limited-risk document Q&A chatbot; transparency is met by the labels above. Get legal review before any commercial use.
+
+### Residual risks
+
+Bot sign-ups (no confirmation/captcha), one account draining the owner's daily GPU quota, no CSP, no hostile-PDF sandbox, prompt injection only reduced by wording (the model has no tools), no automatic backups of user data on Supabase Free.
+
+---
+
+# Security review — Phase 13 (historical)
 
 This is the historical Phase 13 review. Dependency audit and deployed project/plan observations below are point-in-time results, not reverified by the 2026-10-21 documentation-only review. Rerun the documented release checks before publishing. Later UI changes retained these boundaries and added protected Account/Settings routes; see [the final UI report](final-ui-ux.md).
 

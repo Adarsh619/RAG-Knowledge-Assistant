@@ -39,7 +39,7 @@ export function DashboardWorkspace() {
       <div className="stat-card"><h2>Documents uploaded</h2><div className="stat-number">{count(documents.filter(document => !document.storageMissing).length, hasMoreDocuments)}</div><p>Your private PDF library</p></div>
       <div className="stat-card"><h2>Ready for AI</h2><div className="stat-number">{count(ready.length, hasMoreDocuments)}</div><p>Processed and ready for questions</p></div>
       <div className="stat-card"><h2>Conversations</h2><div className="stat-number">{count(conversations.length, hasMoreConversations)}</div><p>Answers and evidence, saved</p></div>
-      <div className="stat-card"><h2>AI status</h2><AiBadge /><p className="mt-3">No hosted AI services</p></div>
+      <div className="stat-card"><h2>AI status</h2><AiBadge /><p className="mt-3">Free, open models. No paid AI APIs</p></div>
     </section>
     {(hasMoreDocuments || hasMoreConversations) && <p className="mt-3 text-xs text-slate-500">Counts marked + are confirmed minimums from the loaded summary. Open the library or chat history to browse further.</p>}
     {loading && <p role="status" className="mt-3 text-xs text-slate-500">Loading your workspace…</p>}

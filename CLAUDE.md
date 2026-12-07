@@ -63,10 +63,10 @@ src/lib/http/            client-response.ts (readTurnResponse), space-client.ts 
 src/lib/ui/              markdown.ts (safe markdown subset for answers), preferences, workspace summary
 src/lib/embeddings|retrieval|knowledge|storage|pdf|supabase|auth/
 src/components/chat/     chat-workspace (guest → server → evidence flow), answer-text (markdown), sources, history
-space/                   ZeroGPU Gradio app: app.py (duration=15), requirements.txt, README front matter
+space/                   ZeroGPU Gradio app: app.py (duration=15), requirements.txt, README front matter (Space card)
 supabase/                storage/documents.sql (run first), migrations/ (4, in filename order), checks/
 scripts/                 check-*.mjs tests, fixtures, prepare-models
-docs/                    architecture, pipelines, security, testing, setup, … (Phase F rewrite pending)
+docs/                    index docs/README.md: PRD, API, DATABASE, DEPLOY, DEBUGGING, INTEGRATIONS, IMPLEMENTATION, AGENTS, MCP, FEATURE_DEVELOPMENT, architecture, security, testing, …
 ```
 
 ## Key design rules (keep these)
@@ -86,7 +86,7 @@ docs/                    architecture, pipelines, security, testing, setup, … 
 - **Supabase Free**: redirect URL `https://groundwork-rag-sooty.vercel.app/auth/callback` added; "Confirm email" **off** (free sender only reaches team members).
 - **HF ZeroGPU Space** `Deadpool1999/groundwork-llm` (free account ≥ 30 days old). Edit via the HF web editor; keep `space/` in sync. Never add a card or credits to the HF account.
 - **UptimeRobot**: `/api/health` every 30 min (keeps Supabase active), Space every ≥ 1 h (prevents 48 h sleep).
-- HF Docker Spaces need PRO — **rejected**. `Dockerfile` stays for self-hosting. `deploy:space` script and README Space front matter are obsolete (remove in Phase F).
+- HF Docker Spaces need PRO — **rejected**. `Dockerfile` stays for self-hosting (embedded runtime). Full steps: `docs/DEPLOY.md`.
 - Lockfile must satisfy newer npm (11.19+); regenerate with `npx npm@11.19.1 install --package-lock-only` if `npm ci` complains (local npm 11.6 drops `@emnapi` entries).
 
 ## Working agreements
@@ -100,8 +100,9 @@ docs/                    architecture, pipelines, security, testing, setup, … 
 
 ## Current status (2026-12-08)
 
-- **Live and working** (laptop test: documents + General AI streamed; hybrid verified, owner ZeroGPU use 1.8 → 2.2 min). `main` = `feat/embedded-llm` = `c1d56e4`. `spike/vercel` branch is obsolete (delete with approval).
+- **Live and working** (laptop test: documents + General AI streamed; hybrid verified). `spike/vercel` branch is obsolete (delete with approval).
 - ZeroGPU facts measured: anonymous guests get ~3 runs/day per IP (a runs limit, not 2 min); the owner's account pays real GPU time (~6–9 s per answer of 5 min/day).
-- Pending: phone test on mobile data; **Phase F** — docs (7 missing: PRD, DATABASE, IMPLEMENTATION, API, INTEGRATIONS, MCP, DEBUGGING; 8 to update; Vercel DEPLOY guide), remove HF leftovers, README live link, screenshots, license; legal UI items (terms page, answer disclaimer, consent line, no-advice prompt line, password min 12).
-- Owner settings to do: 2FA on all accounts, protect `main`, enable Dependabot, Supabase password min 12.
+- Phase F (docs + legal): full docs set in `docs/`; `/terms` page (public, `src/app/(auth)/terms`), sign-up age/Terms line, "AI answers can be wrong" under AI answers, Hugging Face data line in the composer, no-advice line in `GENERAL_SYSTEM_PROMPT`, password minimum 12 (Supabase + form). HF Docker leftovers removed.
+- Owner settings done: 2FA on all accounts, GitHub ruleset `protect-main` (no deletion/force push), Dependabot alerts + security updates, secret scanning. Review Dependabot PRs before merging (they target `main`).
+- Pending: phone test on mobile data; screenshots; license.
 - Later: signup captcha (Turnstile), per-user cap on owner-token answers, CSP, SMTP confirm emails, "Connect Hugging Face" OAuth spike, 10 MiB direct uploads, ingest batch tuning, keep chat Mode after a failed reply, conversation rename.

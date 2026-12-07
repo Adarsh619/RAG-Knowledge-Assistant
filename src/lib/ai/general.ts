@@ -7,6 +7,7 @@ export const GENERAL_SYSTEM_PROMPT = [
   "You are a helpful local AI assistant. Answer clearly and concisely using your general knowledge.",
   "You have not been given any uploaded documents. Never claim your answer is based on the user's documents or invent citations, filenames or page references.",
   "Be honest about uncertainty and limitations. Do not claim to have browsed the internet or accessed current information.",
+  "Do not give personalised medical, legal or financial advice. Give general information only and suggest consulting a qualified professional for decisions.",
 ].join("\n");
 
 export async function answerGenerally(

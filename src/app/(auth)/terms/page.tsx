@@ -1,0 +1,59 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Terms and privacy" };
+
+// Plain-language terms for a free portfolio demo. Not legal advice; review before any commercial use.
+export default function TermsPage() {
+  return (
+    <article className="panel terms-page p-6 text-sm leading-6 text-slate-600">
+      <h1 className="text-2xl font-semibold tracking-tight">Terms and privacy</h1>
+      <p className="mt-1 text-xs text-slate-400">Last updated 8 December 2026</p>
+
+      <h2>A free demo, provided as is</h2>
+      <p>Groundwork is a free portfolio project. It may change, slow down, lose data or stop at any time, and comes with no warranty or support guarantee.</p>
+
+      <h2>AI answers can be wrong</h2>
+      <p>Answers are written by an AI model and can be incomplete, outdated or wrong. Always check the Sources under document answers. General AI answers have no sources.</p>
+      <p>Groundwork does not give medical, legal, financial or other professional advice. Ask a qualified professional before acting on anything important.</p>
+
+      <h2>Who can use it</h2>
+      <p>You must be at least 16 years old, or the minimum age for digital consent where you live if that is higher.</p>
+
+      <h2>Acceptable use</h2>
+      <ul>
+        <li>Upload only documents you own or have the right to use.</li>
+        <li>Don’t upload other people’s personal or sensitive data without their permission.</li>
+        <li>Don’t use Groundwork for anything illegal, harmful or abusive, or to attack, overload or probe the service.</li>
+      </ul>
+      <p>Accounts that break these rules may be removed with their data.</p>
+
+      <h2>What happens to your data</h2>
+      <ul>
+        <li>Your account, PDFs, text passages and chats are stored in Supabase. Each account sees only its own documents and conversations.</li>
+        <li>To write an answer, your question and the matching passages are sent to the project’s Hugging Face GPU Space. They are used only to generate that answer; the app does not keep them there.</li>
+        <li>The site is hosted on Vercel. No data is sold, used for advertising or used to train models by this project.</li>
+      </ul>
+      <p>
+        Providers’ policies:{" "}
+        <a href="https://supabase.com/privacy" target="_blank" rel="noreferrer">Supabase</a>,{" "}
+        <a href="https://huggingface.co/privacy" target="_blank" rel="noreferrer">Hugging Face</a>,{" "}
+        <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noreferrer">Vercel</a>.
+      </p>
+
+      <h2>Keeping and deleting data</h2>
+      <p>You can delete any document (file and passages) or conversation yourself at any time. Nothing else is deleted automatically, but demo data may be wiped without notice, so keep your own copies.</p>
+      <p>
+        To delete your whole account, open an issue on the{" "}
+        <a href="https://github.com/Adarsh619/RAG-Knowledge-Assistant/issues" target="_blank" rel="noreferrer">project’s GitHub page</a>{" "}
+        without posting personal details; the owner will arrange it.
+      </p>
+
+      <p className="mt-6 border-t border-slate-100 pt-4 text-center">
+        <Link href="/signup" className="font-semibold text-emerald-800 hover:underline">Create an account</Link>
+        {" · "}
+        <Link href="/login" className="font-semibold text-emerald-800 hover:underline">Sign in</Link>
+      </p>
+    </article>
+  );
+}

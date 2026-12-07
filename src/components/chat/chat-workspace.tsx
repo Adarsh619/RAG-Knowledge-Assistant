@@ -33,7 +33,7 @@ export function ChatWorkspace({
   providerEnabled: boolean;
 }) {
   const router = useRouter();
-  const { openContext, closeNavigation } = useShell();
+  const { openContext, closeNavigation, ai } = useShell();
   const [messages, setMessages] = useState<SavedMessage[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [active, setActive] = useState<Conversation | null>(null);
@@ -320,7 +320,7 @@ export function ChatWorkspace({
             if (active) select(await api<ConversationDetailResponse>(`/api/conversations/${active.id}`));
           })}>Refresh history</button>
       </ShellSlot>
-      <ShellSlot region="context"><h2>Conversation details</h2><AiBadge /><h3>Chat mode</h3><p>{modeDescriptions[chatMode]}</p><h3>Document scope</h3><p>{chatMode === "general" ? "Document retrieval is off. Your selected scope is kept for later." : documentId ? documents.find(document => document.ingestion?.id === documentId)?.name ?? "Selected document (not in loaded choices)" : "All my ready documents"}</p><p>Change mode and scope in the composer. Document searches use only your account’s files.</p><dl className="detail-list"><div><dt>Conversation</dt><dd>{active?.title ?? "New conversation"}</dd></div><div><dt>Saved messages loaded</dt><dd>{messages.length}{messageNext !== null ? "+" : ""}</dd></div>{active && <div><dt>Last activity</dt><dd>{new Date(active.updatedAt).toLocaleDateString()}</dd></div>}</dl><h3>Evidence, beside the answer</h3><p>Document answers include Sources beneath the answer. General AI answers use the local model’s knowledge and have no document citations.</p><p>Previous messages are saved for you, but are not sent to the model. Include the subject in each question.</p></ShellSlot>
+      <ShellSlot region="context"><h2>Conversation details</h2><AiBadge /><h3>Chat mode</h3><p>{modeDescriptions[chatMode]}</p><h3>Document scope</h3><p>{chatMode === "general" ? "Document retrieval is off. Your selected scope is kept for later." : documentId ? documents.find(document => document.ingestion?.id === documentId)?.name ?? "Selected document (not in loaded choices)" : "All my ready documents"}</p><p>Change mode and scope in the composer. Document searches use only your account’s files.</p><dl className="detail-list"><div><dt>Conversation</dt><dd>{active?.title ?? "New conversation"}</dd></div><div><dt>Saved messages loaded</dt><dd>{messages.length}{messageNext !== null ? "+" : ""}</dd></div>{active && <div><dt>Last activity</dt><dd>{new Date(active.updatedAt).toLocaleDateString()}</dd></div>}</dl><h3>Evidence, beside the answer</h3><p>Document answers include Sources beneath the answer. General AI answers use the AI model’s general knowledge and have no document citations.</p><p>Previous messages are saved for you, but are not sent to the model. Include the subject in each question.</p></ShellSlot>
       {messageNext !== null && <button type="button" disabled={loading || historyBusy}
         className="mx-6 mt-4 text-xs font-semibold text-emerald-800" onClick={() => void historyAction(async () => {
           if (!active) return;
@@ -418,6 +418,8 @@ export function ChatWorkspace({
                       onClick={() => void submitTurn(message.content, message.requestId, message.documentId, retryMode(message.requestId))}
                       className="mt-2 rounded border border-emerald-200 px-3 py-1 font-semibold disabled:opacity-50">Retry reply</button>}
                 </div>}
+                {message.role === "assistant" && (message.rag?.status === "generated" || message.rag?.status === "general") &&
+                  <p className="answer-caution">AI answers can be wrong.{message.rag.status === "generated" ? " Check the sources." : ""}</p>}
                 {(message.rag?.status === "generated" || message.rag?.status === "evidence") && (
                   <p className="mt-2 text-xs text-slate-500">{message.rag.contextChunkCount} source {message.rag.contextChunkCount === 1 ? "passage" : "passages"} used</p>
                 )}
@@ -507,6 +509,10 @@ export function ChatWorkspace({
           Enter to send · Shift+Enter for a new line ·{" "}
           {messageLimit.toLocaleString()} characters max
         </p>
+        {ai?.runtime === "zerogpu" && <p className="mt-1 text-center text-xs text-slate-400">
+          Your question and matching passages are sent to our Hugging Face GPU Space to write the answer ·{" "}
+          <Link href="/terms" className="underline">Terms</Link>
+        </p>}
         <details className="composer-privacy"><summary>Private documents · About chat history</summary><p
           id="chat-status"
           className="mt-2 text-center text-xs leading-5 text-slate-500"

@@ -1,4 +1,4 @@
-# Groundwork for a free Hugging Face Docker Space (CPU basic: 2 vCPU, 16 GB RAM).
+# Groundwork as one self-hosted container (e.g. a Docker host or a paid HF Docker Space).
 # One process: Next.js serves the app and runs MiniLM embeddings plus the
 # embedded Qwen3 generator in-process. No Ollama, GPU or paid API is used.
 FROM node:24-bookworm-slim

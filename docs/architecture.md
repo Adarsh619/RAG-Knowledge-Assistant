@@ -4,6 +4,50 @@
 
 The browser renders the UI and handles email/password entry directly with Supabase Auth. Cookie sessions are refreshed by Next.js middleware. Protected layouts and server API handlers verify authentication; authenticated Supabase clients preserve database/Storage RLS.
 
+## Live deployment (December 2026)
+
+```mermaid
+flowchart TD
+  B[Browser: any device] -->|pages, API, cookies| V[Vercel Hobby: Next.js]
+  V <--> S[Supabase Free: Auth, private Storage, Postgres + pgvector, RLS]
+  V -->|MiniLM embeddings in the function| V
+  V -->|1. prompt + HMAC-signed turn token| B
+  B -->|2. guest call, visitor quota| G[HF ZeroGPU Space: Qwen3-4B-Instruct-2507]
+  B -->|3. answer text + token, or outcome=server| V
+  V -->|3b. fallback with HF_TOKEN, owner quota| G
+  V -->|4. save answer + signed sources| S
+```
+
+| Where | Runs | Data |
+| --- | --- | --- |
+| Browser | UI, calls the Space anonymously with the prepared prompt | Own documents/chats; the prompt for one turn |
+| Vercel function | Auth checks, upload, PDF parsing, chunking, MiniLM embeddings, retrieval, prompt assembly, token signing/verification, server fallback call, saving | Temporary PDFs/chunks/prompt; secrets `TURN_SIGNING_SECRET`, `HF_TOKEN` |
+| HF ZeroGPU Space | `generate(system, user)`: Qwen3 4B, ≤ 384 new tokens, `duration=15` | One prompt at a time, not stored by the app |
+| Supabase | Accounts, PDFs, chunks/vectors, conversations, evidence | Persistent, owner-isolated |
+
+### Runtimes (`LOCAL_RUNTIME`)
+
+| Runtime | Generation | Used for |
+| --- | --- | --- |
+| `zerogpu` | HF ZeroGPU Space: browser first, then server with `HF_TOKEN`, then Evidence | Live site |
+| `ollama` | Local Ollama `qwen3:4b-instruct` on loopback | Local development (default) |
+| `embedded` | Qwen3 0.6B/1.7B ONNX inside Next.js | Self-hosting (Dockerfile) |
+| `evidence` | None: exact passages only | Testing fallbacks, zero-GPU hosting |
+
+### Why the browser calls the GPU
+
+ZeroGPU quotas are per caller. If only the server called the Space, every visitor would share the owner's 5 GPU-minutes. The browser calls first with the visitor's own anonymous quota (~3 runs/day per IP). The server keeps control of provenance: the prepared turn (conversation, request/attempt IDs, sources, RAG summary, prompt) is HMAC-signed and expires after 6 minutes; `/messages/complete` only accepts answer text for a valid token and saves the **signed** sources. If the browser call fails, the server retries with the owner's token, then falls back to an Evidence answer (Documents) or a 503 (General). See [API](API.md) for the exact protocol.
+
+### Design decisions
+
+- **Hand-written RAG, no framework:** every step is visible and testable for learning.
+- **Exact vector search:** no index needed at this size; results are deterministic.
+- **Server-side embeddings:** the browser never supplies vectors; MiniLM is traced into the Vercel bundle (`next.config.ts`).
+- **Evidence fallback over errors:** a quota or GPU failure still returns useful, cited passages.
+- **Pinned models:** MiniLM, Qwen and the Ollama digest are pinned; nothing downloads at runtime.
+
+The sections below describe the pipeline in detail. Diagrams that say "local Ollama" show the `ollama` runtime; the steps are the same for the other runtimes.
+
 ## Boundaries
 
 ```mermaid
@@ -94,4 +138,4 @@ Citation JSON is simpler than a join table and preserves original evidence even 
 
 ## Release boundary
 
-Full RAG needs Next.js and Ollama on the same computer with MiniLM artifacts present. Supabase remains hosted. Cloud deployment cannot reach a user's loopback runtime. See [release strategy](release.md) for supported presentation options.
+Local development uses Ollama on the same computer. The live site uses the `zerogpu` runtime instead because a cloud server cannot reach a model on someone's PC. Deployment steps: [Deploy](DEPLOY.md). Code map: [project structure](project-structure.md) and [CLAUDE.md](../CLAUDE.md).
