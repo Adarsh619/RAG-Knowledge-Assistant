@@ -47,6 +47,6 @@ Exact commits: `git log --reverse --oneline`.
 ## Open items
 
 - Phone test on mobile data.
-- Per-user cap on owner-quota answers; signup captcha; CSP; SMTP for confirmation emails.
+- Signup captcha; CSP; SMTP for confirmation emails.
 - "Connect Hugging Face" OAuth spike; 10 MiB direct-to-Storage uploads; ingest batch tuning.
 - Two-real-user isolation check in the browser; screenshots of the current UI.

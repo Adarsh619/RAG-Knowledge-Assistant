@@ -75,7 +75,7 @@ Limits: 100 pages, 200,000 extracted characters, 500 chunks, 512 tokens per chun
 | `outcome` | Meaning | Server action |
 | --- | --- | --- |
 | `generated` | Browser got an answer (`content` ≤ 12,000 chars, no `<think>` tags) | Saves it with the sources from the signed token |
-| `server` | Browser's guest quota failed | Server calls the Space with `HF_TOKEN` (owner's quota), streams and saves the answer |
+| `server` | Browser's guest quota failed | Under the daily cap: server calls the Space with `HF_TOKEN` (owner's quota), streams and saves the answer with `rag.via = "server"` |
 | `evidence` / `failed` | No answer possible | Documents: saves an Evidence answer (exact passages). General: `503` "try later" and the turn is marked failed |
 
 The token expires after 6 minutes and is signed with `TURN_SIGNING_SECRET`; the browser cannot change sources, IDs or the prompt.
@@ -121,7 +121,7 @@ Optional `Authorization: Bearer <HF token>` charges that account's ZeroGPU quota
 
 ## Rate limits
 
-No per-user request limiter yet. Generation is bounded by ZeroGPU quotas (guest ~3 runs/day per IP; owner token 5 GPU-min/day) and one generation at a time per server process. See [limitations](limitations.md).
+Generation is bounded by ZeroGPU quotas (guest ~3 runs/day per IP; owner token 5 GPU-min/day). Each user gets at most **10 owner-quota answers per rolling 24 h** (`SERVER_ANSWERS_PER_DAY`); after that `outcome: "server"` skips the Space and returns an Evidence answer (Documents) or `503` with the daily-cap message (General). The Space runs 2 generations at once and queues the rest in order; the chat shows how long an answer has waited (the public API gives no queue position). See [limitations](limitations.md).
 
 ## Configuration
 

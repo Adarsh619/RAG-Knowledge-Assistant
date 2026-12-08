@@ -18,6 +18,6 @@
 
 ## Future improvements
 
-Planned, still free: per-user daily cap on owner-quota answers, signup captcha (Cloudflare Turnstile), Content-Security-Policy, free SMTP for confirmation emails, "Connect Hugging Face" sign-in so visitors use their own GPU quota (spike first), 10 MiB uploads direct to Storage, ingest batch tuning, conversation rename.
+Planned, still free: signup captcha (Cloudflare Turnstile), Content-Security-Policy, free SMTP for confirmation emails, "Connect Hugging Face" sign-in so visitors use their own GPU quota (spike first), 10 MiB uploads direct to Storage, ingest batch tuning, conversation rename.
 
 Later, after review: token-aware chunking, OCR with a privacy plan, bounded conversational context, retrieval evaluation, stronger parsing isolation and scalable indexing when measurement justifies it. If ZeroGPU rules change, free alternatives (e.g. Cloudflare Workers AI free tier) need a fresh zero-cost review.

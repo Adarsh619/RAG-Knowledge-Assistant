@@ -21,7 +21,7 @@ Checklists are tracked in the owner's Notion **Security Checklist** and **AI Leg
 | Input limits | Body byte caps, unknown fields rejected, PDF ≤ 4 MiB / 100 pages / 200,000 chars, prompt ≤ 7,000 bytes, Space input ≤ 9,000 chars, answer ≤ 12,000 chars |
 | Same-origin | Mutations reject cross-origin requests |
 | Signed turns | Prepared ZeroGPU turns are HMAC-SHA256 signed with `TURN_SIGNING_SECRET`, expire after 6 minutes; the browser can add answer text only |
-| Rate limits | ZeroGPU quotas and one generation per process. **No per-user limiter yet** (planned: daily cap on owner-token answers) |
+| Rate limits | ZeroGPU quotas; per-user cap of 10 owner-quota answers per rolling 24 h (counted from the user's own messages, so deleting chats resets it; new accounts get a new cap). No general request limiter |
 | Headers | `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, no `X-Powered-By`. No CSP yet |
 | Output | Model text rendered as safe markdown → React elements, never raw HTML; citations come from retrieval |
 | Health route | Returns only `{ok}`; treats Postgres `42501` (permission denied) as "reachable" |

@@ -2,7 +2,7 @@
 
 [Documentation index](README.md) · [Local setup](setup.md)
 
-**Latest run (2026-12-08):** TypeScript, lint and **251/251** offline tests pass. There is no CI: run the checks locally before every commit. Earlier records (218 tests in the final UI pass) are historical.
+**Latest run (2026-12-08):** TypeScript, lint and **252/252** offline tests pass. There is no CI: run the checks locally before every commit. Earlier records (218 tests in the final UI pass) are historical.
 
 ## Test suites
 

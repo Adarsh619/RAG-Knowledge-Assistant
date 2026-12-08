@@ -21,7 +21,7 @@ Private PDF Q&A: upload PDFs, ask questions, get answers grounded in retrieved p
 npm run dev               # dev server on :3000 (falls back to :3002 if other Docker projects hold 3000/3001)
 npm run typecheck         # tsc --noEmit
 npm run lint              # eslint .
-npm test                  # all offline suites (251 tests at last run)
+npm test                  # all offline suites (252 tests at last run)
 npm run test:<suite>      # e.g. test:rag, test:conversations, test:zerogpu, test:evidence
 npm run build             # production build — STOP the dev server first (shares .next/)
 npm run vercel-build      # what Vercel runs: embeddings:prepare + next build
@@ -105,4 +105,5 @@ docs/                    index docs/README.md: PRD, API, DATABASE, DEPLOY, DEBUG
 - Phase F (docs + legal): full docs set in `docs/`; `/terms` page (public, `src/app/(auth)/terms`), sign-up age/Terms line, "AI answers can be wrong" under AI answers, Hugging Face data line in the composer, no-advice line in `GENERAL_SYSTEM_PROMPT`, password minimum 12 (Supabase + form). HF Docker leftovers removed.
 - Owner settings done: 2FA on all accounts, GitHub ruleset `protect-main` (no deletion/force push), Dependabot alerts + security updates, secret scanning. Review Dependabot PRs before merging (they target `main`).
 - Pending: phone test on mobile data; screenshots. Licensed MIT (`LICENSE`).
-- Later: signup captcha (Turnstile), per-user cap on owner-token answers, CSP, SMTP confirm emails, "Connect Hugging Face" OAuth spike, 10 MiB direct uploads, ingest batch tuning, keep chat Mode after a failed reply, conversation rename.
+- Per-user cap: 10 owner-token answers per user per rolling 24 h (`SERVER_ANSWERS_PER_DAY` in conversations/handler.ts, counted via `rag.via = "server"`); chat shows a GPU wait timer (Gradio /call API has no queue position).
+- Later: signup captcha (Turnstile), CSP, SMTP confirm emails, "Connect Hugging Face" OAuth spike, 10 MiB direct uploads, ingest batch tuning, keep chat Mode after a failed reply, conversation rename.

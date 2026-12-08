@@ -107,6 +107,14 @@ export function createConversationRepository(client: SupabaseClient, userId: str
       if (!result.assistantMessage) throw databaseError(null);
       return { ...result, assistantMessage: result.assistantMessage };
     },
+    // RLS limits the count to the signed-in user's own messages.
+    // shortcut: deleting conversations resets the count; move to a server-only usage table if abused.
+    async serverAnswersSince(since: string) {
+      const { count, error } = await client.from("messages").select("id", { count: "exact", head: true })
+        .eq("role", "assistant").eq("rag->>via", "server").gte("created_at", since);
+      if (error) throw databaseError(error);
+      return count ?? 0;
+    },
     async fail(id: string, requestId: string, attemptId: string) {
       // Scoped UPDATE of this pending attempt only; a committed reply cannot be downgraded.
       const { error } = await client.from("messages").update({ status: "failed" })

@@ -116,6 +116,11 @@ export async function handleConversationTurn(
   }
 }
 
+/** Answers per user per rolling 24 h paid by the owner's shared 5 GPU-min/day (~35 answers). */
+export const SERVER_ANSWERS_PER_DAY = 10;
+export const DAILY_CAP_MESSAGE =
+  `You’ve used today’s ${SERVER_ANSWERS_PER_DAY} extra AI answers from the site’s shared GPU. Try again tomorrow; document questions still show their evidence passages.`;
+
 export const GPU_UNAVAILABLE_MESSAGE =
   "AI answers are unavailable right now: the free GPU is busy or today’s limit was reached. Try again later.";
 
@@ -137,11 +142,11 @@ export async function handleTurnCompletion(request: Request, context: Conversati
       return text && text.length <= 12000 && !/<\/?think>/i.test(text) ? text : null;
     };
     // GPU unavailable: document turns degrade to their evidence; general turns have none.
-    const unavailable = async () => {
+    const unavailable = async (message = GPU_UNAVAILABLE_MESSAGE) => {
       if (turn.sources.length)
         return json(await save(buildEvidenceAnswer(turn.sources), { ...turn.rag, status: "evidence", model: null }));
       await failPending(context, id, pending);
-      return json({ error: GPU_UNAVAILABLE_MESSAGE }, 503);
+      return json({ error: message }, 503);
     };
     if (input.outcome === "generated") {
       const content = valid(input.content);
@@ -152,12 +157,14 @@ export async function handleTurnCompletion(request: Request, context: Conversati
       // The visitor's guest quota is used up: generate with the owner's token, streamed like other turns.
       const finish = async (onText?: (text: string) => void) => {
         const space = process.env.NEXT_PUBLIC_GENERATION_SPACE?.trim(), token = process.env.HF_TOKEN?.trim();
-        let content: string | null = null;
+        let content: string | null = null, capped = false;
         try {
-          if (space && token) content = valid(await generateOnSpace(space, turn.prompt, onText ?? (() => {}),
+          const since = new Date(Date.now() - 86_400_000).toISOString();
+          capped = await context!.conversations.serverAnswersSince(since) >= SERVER_ANSWERS_PER_DAY;
+          if (space && token && !capped) content = valid(await generateOnSpace(space, turn.prompt, onText ?? (() => {}),
             AbortSignal.any([request.signal, AbortSignal.timeout(150000)]), token));
         } catch { /* Owner quota exhausted, Space asleep or unreachable: fall back below. */ }
-        try { return content ? json(await save(content)) : await unavailable(); }
+        try { return content ? json(await save(content, { ...turn.rag, via: "server" })) : await unavailable(capped ? DAILY_CAP_MESSAGE : undefined); }
         catch (cause) { await failPending(context, id, pending); return error(cause); }
       };
       return wantsStream(request) ? streamTurn(finish) : await finish();

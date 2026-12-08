@@ -41,6 +41,7 @@ export function ChatWorkspace({
   const [messageNext, setMessageNext] = useState<number | null>(null);
   const [historyBusy, setHistoryBusy] = useState(true);
   const [clock, setClock] = useState(0);
+  const [gpuWait, setGpuWait] = useState<number | null>(null);
   const [pendingText, setPendingText] = useState<string | null>(null);
   const [streamText, setStreamText] = useState<string | null>(null);
   const historyOperation = useRef(false);
@@ -197,26 +198,33 @@ export function ChatWorkspace({
   async function completeInBrowser(conversationId: string, request: GenerationRequest,
     onText: (text: string) => void, signal: AbortSignal): Promise<ConversationTurnResponse> {
     let outcome: "generated" | "server" = "generated", content = "";
+    // The Space's public API reports no queue position, so show how long this answer has waited.
+    const started = Date.now();
+    const timer = setInterval(() => setGpuWait(Math.round((Date.now() - started) / 1000)), 1000);
+    const stopWaiting = () => { clearInterval(timer); setGpuWait(null); };
+    const write = (text: string) => { stopWaiting(); onText(text); };
     try {
-      if (!GENERATION_SPACE) throw new Error("No answer generator is configured.");
-      content = await generateOnSpace(GENERATION_SPACE, request.prompt, onText,
-        AbortSignal.any([signal, AbortSignal.timeout(150000)]));
-    } catch {
-      if (signal.aborted) throw new Error("The request was cancelled.");
-      // This visitor's guest GPU quota is used up: the server retries with the site's shared quota,
-      // and saves evidence passages if that is used up too.
-      outcome = "server";
-      setStreamText(null);
-    }
-    const response = await fetch(`/api/conversations/${conversationId}/messages/complete`, {
-      method: "POST", cache: "no-store", signal,
-      headers: { "Content-Type": "application/json", Accept: "application/x-ndjson, application/json" },
-      body: JSON.stringify({ token: request.token, outcome, content }),
-    });
-    const saved = await readTurnResponse<ConversationTurnResponse>(response, onText);
-    if (saved.assistantMessage.rag?.status === "evidence")
-      setNotice("The free GPU is busy or today’s limit was reached, so this answer shows the evidence passages instead.");
-    return saved;
+      try {
+        if (!GENERATION_SPACE) throw new Error("No answer generator is configured.");
+        content = await generateOnSpace(GENERATION_SPACE, request.prompt, write,
+          AbortSignal.any([signal, AbortSignal.timeout(150000)]));
+      } catch {
+        if (signal.aborted) throw new Error("The request was cancelled.");
+        // This visitor's guest GPU quota is used up: the server retries with the site's shared quota,
+        // and saves evidence passages if that is used up too.
+        outcome = "server";
+        setStreamText(null);
+      }
+      const response = await fetch(`/api/conversations/${conversationId}/messages/complete`, {
+        method: "POST", cache: "no-store", signal,
+        headers: { "Content-Type": "application/json", Accept: "application/x-ndjson, application/json" },
+        body: JSON.stringify({ token: request.token, outcome, content }),
+      });
+      const saved = await readTurnResponse<ConversationTurnResponse>(response, write);
+      if (saved.assistantMessage.rag?.status === "evidence")
+        setNotice("The free GPU is busy or today’s limit was reached, so this answer shows the evidence passages instead.");
+      return saved;
+    } finally { stopWaiting(); }
   }
 
   async function submitTurn(message: string, requestId: string, scope: string | null, requestedMode: ChatMode = chatMode) {
@@ -444,6 +452,7 @@ export function ChatWorkspace({
           <AnswerText text={streamText} />
         </div>}
         {activePending && !loading && <p className="pb-4">A saved reply is in progress. Refresh history; interrupted attempts can be retried after five minutes.</p>}
+        {loading && gpuWait !== null && gpuWait >= 5 && !streamText && <p className="pb-1">Waiting in line for the free GPU… {gpuWait} s. At busy times this can take a few minutes.</p>}
         {loading && <p className="pb-4">{isLocal
           ? chatMode === "general" ? "The AI is preparing an answer…" : "Checking your documents and preparing an answer…"
           : "Creating a local mock response…"}</p>}

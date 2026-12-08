@@ -19,4 +19,6 @@ export interface RagSummary {
   retrievedChunkCount: number;
   contextChunkCount: number;
   contextBytes: number;
+  /** "server": generated with the site owner's GPU quota (counted for the per-user daily cap). */
+  via?: "server";
 }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { randomUUID } from "node:crypto";
 import { signTurnToken, verifyTurnToken, getTurnSigningSecret, TURN_TOKEN_TTL_MS } from "../src/lib/conversations/turn-token.ts";
-import { handleConversationTurn, handleTurnCompletion } from "../src/lib/conversations/handler.ts";
+import { handleConversationTurn, handleTurnCompletion, DAILY_CAP_MESSAGE, SERVER_ANSWERS_PER_DAY } from "../src/lib/conversations/handler.ts";
 import { answerFromDocuments } from "../src/lib/rag/answer.ts";
 import { answerGenerally, GENERAL_SYSTEM_PROMPT } from "../src/lib/ai/general.ts";
 import { zerogpuProvider } from "../src/lib/ai/providers/zerogpu.ts";
@@ -34,7 +34,7 @@ async function withEnv(values, run) {
 const ENV = { LLM_MODE: "local", LOCAL_RUNTIME: "zerogpu", TURN_SIGNING_SECRET: SECRET };
 
 // Small offline turn store with the same pending/complete/fail protocol as the database.
-function fixture() {
+function fixture(serverAnswers = 0) {
   const rows = new Map(); let completions = 0;
   const parent = { id, title: "Chat", documentId: null, createdAt: now, updatedAt: now };
   const context = { repository: { search: async () => assert.fail("No direct search") }, conversations: {
@@ -51,6 +51,7 @@ function fixture() {
       pair.user.status = "completed"; completions++;
       return { conversation: parent, userMessage: pair.user, assistantMessage: pair.assistant };
     },
+    async serverAnswersSince(since) { assert.ok(Date.now() - Date.parse(since) >= 86_399_000, "rolling 24 h window"); return serverAnswers; },
     async fail(cid, rid, attempt) { const pair = rows.get(rid); if (pair?.attempt === attempt && pair.user.status === "pending") pair.user.status = "failed"; },
   } };
   return { context, rows, completions: () => completions };
@@ -214,5 +215,31 @@ test("Server fallback without an owner token never calls the Space", () => withE
     const { body } = await prepare(f);
     const response = await handleTurnCompletion(post("/complete", { token: body.token, outcome: "server" }), f.context, id);
     assert.equal((await response.json()).assistantMessage.rag.status, "evidence");
+  } finally { globalThis.fetch = original; }
+}));
+
+test("Server answers are marked and capped per user per day", () => withEnv({ ...ENV, HF_TOKEN: "hf_test_owner", NEXT_PUBLIC_GENERATION_SPACE: "owner/space" }, async () => {
+  const original = globalThis.fetch;
+  const sse = text => new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(text)); c.close(); } }));
+  try {
+    globalThis.fetch = async (url, init) => init?.method === "POST" ? Response.json({ event_id: "srv" })
+      : sse('event: complete\ndata: ["Cedar-47 is the project."]\n\n');
+    const under = fixture(SERVER_ANSWERS_PER_DAY - 1);
+    const turn = await prepare(under);
+    const saved = await (await handleTurnCompletion(post("/complete", { token: turn.body.token, outcome: "server" }), under.context, id)).json();
+    assert.equal(saved.assistantMessage.rag.via, "server", "owner-quota answers are counted");
+
+    globalThis.fetch = async () => assert.fail("No Space call once the daily cap is reached");
+    const capped = fixture(SERVER_ANSWERS_PER_DAY);
+    const doc = await prepare(capped);
+    const evidence = await (await handleTurnCompletion(post("/complete", { token: doc.body.token, outcome: "server" }), capped.context, id)).json();
+    assert.equal(evidence.assistantMessage.rag.status, "evidence");
+    const general = await prepare(capped, "general", { mode: "local", message: { role: "assistant", content: "" }, sources: [],
+      rag: { ...docRag, status: "general", chatMode: "general", retrievedChunkCount: 0, contextChunkCount: 0, contextBytes: 0 },
+      deferred: { system: "General.", user: "Hi" } });
+    const refused = await handleTurnCompletion(post("/complete", { token: general.body.token, outcome: "server" }), capped.context, id);
+    assert.equal(refused.status, 503);
+    assert.equal((await refused.json()).error, DAILY_CAP_MESSAGE);
+    assert.equal(capped.rows.get(general.rid).user.status, "failed");
   } finally { globalThis.fetch = original; }
 }));
