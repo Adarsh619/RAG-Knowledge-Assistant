@@ -100,7 +100,7 @@ docs/                    index docs/README.md: PRD, API, DATABASE, DEPLOY, DEBUG
 
 ## Current status (2026-12-08)
 
-- **Live and working** (laptop test: documents + General AI streamed; hybrid verified). `spike/vercel` branch is obsolete (delete with approval).
+- **Live and working** (laptop test: documents + General AI streamed; hybrid verified). Branches: only `main` and `feat/embedded-llm` (old spike/backup branches deleted 2026-12-08).
 - ZeroGPU facts measured: anonymous guests get ~3 runs/day per IP (a runs limit, not 2 min); the owner's account pays real GPU time (~6–9 s per answer of 5 min/day).
 - Phase F (docs + legal): full docs set in `docs/`; `/terms` page (public, `src/app/(auth)/terms`), sign-up age/Terms line, "AI answers can be wrong" under AI answers, Hugging Face data line in the composer, no-advice line in `GENERAL_SYSTEM_PROMPT`, password minimum 12 (Supabase + form). HF Docker leftovers removed.
 - Owner settings done: 2FA on all accounts, GitHub ruleset `protect-main` (no deletion/force push), Dependabot alerts + security updates, secret scanning. Review Dependabot PRs before merging (they target `main`).
