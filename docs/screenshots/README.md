@@ -1,9 +1,12 @@
-# Portfolio screenshots
+# Screenshots
 
-The three public images below are historical Phase 13 captures, before the later shell, chat-mode and Account/Settings refinements. Do not present them as screenshots of the latest layout. New UI verification images remain private in ignored `.setup-cache/`; publishing replacements requires reviewing and redacting them first.
+Public captures used in the root README, taken 2026-12-08 from the current UI (local dev server, dark theme, ZeroGPU runtime):
 
-Capture the dashboard, document library, chat with Sources expanded, and mobile chat from a local production build. Use generated public learning content; crop/redact account email, identifiers and any private excerpts. Save intended public assets here only after review.
+| File | Shows |
+| --- | --- |
+| `chat.jpg` | Documents-mode answer streamed from the GPU Space, caution line, Sources expanded |
+| `dashboard.jpg` | Workspace summary, recent conversations, document library |
+| `documents.jpg` | Upload area and library cards (Ready for AI) |
+| `mobile-chat.jpg` | 375 px mobile chat |
 
-Reviewed production captures: `dashboard.png`, `chat.png`, `mobile-chat.png`. They contain the synthetic Cedar-47 learning fixture; personal account identifiers are excluded. The mobile capture shows expanded original evidence. An additional document-library capture can be added later.
-
-Other private verification images remain in ignored `.setup-cache/phase-13/`. Only the three reviewed captures above are included in the README. No AI-generated mockup is used as evidence of working functionality.
+Content uses made-up sample PDFs ("Cedar" React guide, "Blue Lantern" ocean handbook). The account email was replaced with `demo@example.com` before capture and the Next.js dev badge was hidden. Review any new capture the same way before adding it here: no real emails, tokens, private documents or excerpts.

@@ -104,6 +104,6 @@ docs/                    index docs/README.md: PRD, API, DATABASE, DEPLOY, DEBUG
 - ZeroGPU facts measured: anonymous guests get ~3 runs/day per IP (a runs limit, not 2 min); the owner's account pays real GPU time (~6–9 s per answer of 5 min/day).
 - Phase F (docs + legal): full docs set in `docs/`; `/terms` page (public, `src/app/(auth)/terms`), sign-up age/Terms line, "AI answers can be wrong" under AI answers, Hugging Face data line in the composer, no-advice line in `GENERAL_SYSTEM_PROMPT`, password minimum 12 (Supabase + form). HF Docker leftovers removed.
 - Owner settings done: 2FA on all accounts, GitHub ruleset `protect-main` (no deletion/force push), Dependabot alerts + security updates, secret scanning. Review Dependabot PRs before merging (they target `main`).
-- Pending: phone test on mobile data; screenshots. Licensed MIT (`LICENSE`).
+- Pending: phone test on mobile data. README screenshots refreshed 2026-12-08. Licensed MIT (`LICENSE`).
 - Per-user cap: 10 owner-token answers per user per rolling 24 h (`SERVER_ANSWERS_PER_DAY` in conversations/handler.ts, counted via `rag.via = "server"`); chat shows a GPU wait timer (Gradio /call API has no queue position).
 - Later: signup captcha (Turnstile), CSP, SMTP confirm emails, "Connect Hugging Face" OAuth spike, 10 MiB direct uploads, ingest batch tuning, keep chat Mode after a failed reply, conversation rename.

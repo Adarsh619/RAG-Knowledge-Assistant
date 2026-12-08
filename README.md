@@ -65,23 +65,25 @@ docs/             documentation
 
 ## Screenshots
 
-These Phase 13 production screenshots use synthetic learning content and exclude personal account identifiers. They predate the final UI refinements and illustrate the working pipeline rather than the latest layout.
+Captured 2026-12-08 from the current app with made-up sample PDFs; the account email is replaced with `demo@example.com`.
 
-![Dashboard](docs/screenshots/dashboard.png)
+**Chat:** a grounded answer, the "AI answers can be wrong" note and the expanded source passage.
 
-![Saved local chat](docs/screenshots/chat.png)
+![Chat with a grounded answer and its source](docs/screenshots/chat.jpg)
 
-<img src="docs/screenshots/mobile-chat.png" alt="Mobile grounded answer with expanded source evidence" width="375" />
+**Dashboard** and **document library:**
 
-See [screenshot guidance](docs/screenshots/README.md) before adding more captures.
+![Dashboard](docs/screenshots/dashboard.jpg)
 
-See [the workspace UI guide](docs/ui-ux.md) for navigation, themes, document actions and validation notes.
+![Document library](docs/screenshots/documents.jpg)
 
-See [the final UI refinement report](docs/final-ui-ux.md) for the polished shell, Account/Settings pages, interaction changes and final validation results.
+**Mobile:**
+
+<img src="docs/screenshots/mobile-chat.jpg" alt="Mobile chat with a grounded answer" width="320" />
 
 ## Project status
 
-Live since 2026-12-08. TypeScript, lint and 251 offline tests pass. Pending: phone test, two-real-user isolation check, fresh screenshots. See [limitations](docs/limitations.md) and [implementation history](docs/IMPLEMENTATION.md).
+Live since 2026-12-08. TypeScript, lint and 251 offline tests pass. Pending: phone test, two-real-user isolation check. See [limitations](docs/limitations.md) and [implementation history](docs/IMPLEMENTATION.md).
 
 Use of the live demo is covered by its [Terms and privacy](https://groundwork-rag-sooty.vercel.app/terms) page.
 
