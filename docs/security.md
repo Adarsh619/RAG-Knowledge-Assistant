@@ -54,6 +54,13 @@ Checklists are tracked in the owner's Notion **Security Checklist** and **AI Leg
 - Every answer is labelled by origin; AI-written answers say they can be wrong.
 - EU AI Act: a limited-risk document Q&A chatbot; transparency is met by the labels above. Get legal review before any commercial use.
 
+### If data leaks (breach procedure)
+
+1. **Contain (first hour):** rotate `TURN_SIGNING_SECRET` and `HF_TOKEN` in Vercel and redeploy; in Supabase rotate the publishable key if misused, sign out all users (Authentication → Users), and block abusive accounts. If the site itself is the cause, promote the last good Vercel deployment.
+2. **Assess (same day):** check Supabase logs (API, Auth, Postgres), Vercel logs and GitHub alerts; list what data, which users and what time window.
+3. **Notify:** if personal data of EU/UK users is at risk, notify the relevant data protection authority within **72 hours** of finding out; email affected users without delay when the risk to them is high (what happened, what data, what they should do).
+4. **Fix and record:** fix the root cause, add a test, and write a short incident note (date, cause, impact, actions) in a private place. Update the Notion Security checklist.
+
 ### Residual risks
 
 Bot sign-ups (no confirmation/captcha), one account draining the owner's daily GPU quota, no CSP, no hostile-PDF sandbox, prompt injection only reduced by wording (the model has no tools), no automatic backups of user data on Supabase Free.

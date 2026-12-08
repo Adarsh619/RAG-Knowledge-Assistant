@@ -28,6 +28,9 @@ export default function TermsPage() {
       </ul>
       <p>Accounts that break these rules may be removed with their data.</p>
 
+      <h2>Your content</h2>
+      <p>You keep all rights to the documents you upload and the answers you receive. Groundwork uses them only to run the service for you. The app’s source code is open source under the MIT License.</p>
+
       <h2>What happens to your data</h2>
       <ul>
         <li>Your account, PDFs, text passages and chats are stored in Supabase. Each account sees only its own documents and conversations.</li>
@@ -41,12 +44,34 @@ export default function TermsPage() {
         <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noreferrer">Vercel</a>.
       </p>
 
+      <h2>Why we process your data</h2>
+      <ul>
+        <li><strong>To provide the service you signed up for:</strong> your account, stored documents, chats and generated answers.</li>
+        <li><strong>To keep it safe and fair (legitimate interest):</strong> sign-in security, abuse prevention and the daily limit on shared GPU answers.</li>
+      </ul>
+      <p>Your email is used only for signing in. No marketing emails are sent.</p>
+
+      <h2>Cookies</h2>
+      <p>Groundwork uses only the cookies needed to keep you signed in. Your browser also stores your theme and layout preferences on your own device. There are no analytics, advertising or tracking cookies, so no cookie banner is needed.</p>
+
       <h2>Keeping and deleting data</h2>
       <p>You can delete any document (file and passages) or conversation yourself at any time. Nothing else is deleted automatically, but demo data may be wiped without notice, so keep your own copies.</p>
       <p>
         To delete your whole account, open an issue on the{" "}
         <a href="https://github.com/Adarsh619/RAG-Knowledge-Assistant/issues" target="_blank" rel="noreferrer">project’s GitHub page</a>{" "}
         without posting personal details; the owner will arrange it.
+      </p>
+
+      <h2>Your rights</h2>
+      <p>You can ask to see, correct, export or delete your personal data, or object to how it is used. If you are in the EU or UK you can also complain to your data protection authority.</p>
+      <p>If personal data is ever exposed in a security incident, affected users will be told by email and, where the law requires, the authority will be notified within 72 hours.</p>
+
+      <h2>Who runs Groundwork</h2>
+      <p>
+        Groundwork is run by its developer,{" "}
+        <a href="https://github.com/Adarsh619" target="_blank" rel="noreferrer">Adarsh619</a>. For privacy requests or questions, open an issue on the{" "}
+        <a href="https://github.com/Adarsh619/RAG-Knowledge-Assistant/issues" target="_blank" rel="noreferrer">project’s GitHub page</a>{" "}
+        and ask for a private reply; don’t post personal details there.
       </p>
 
       <p className="mt-6 border-t border-slate-100 pt-4 text-center">
