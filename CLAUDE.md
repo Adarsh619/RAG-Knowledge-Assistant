@@ -98,14 +98,17 @@ docs/                    index docs/README.md: PRD, API, DATABASE, DEPLOY, DEBUG
 - Strictly zero-cost: no paid APIs, subscriptions, paid hardware or card-required plans.
 - Checklists (Notion, rows with Project = Groundwork): Security, AI Legal, Project Docs — update their status when an item changes.
 
-## Current status (2026-12-08)
+## Current status (2026-12-09)
 
-- **Live and working** (laptop test: documents + General AI streamed; hybrid verified). Branches: only `main` and `feat/embedded-llm` (old spike/backup branches deleted 2026-12-08).
+- **Live and working** (`main` = `8daef55`). Branches: only `main` and `feat/embedded-llm`.
 - ZeroGPU facts measured: anonymous guests get ~3 runs/day per IP (a runs limit, not 2 min); the owner's account pays real GPU time (~6–9 s per answer of 5 min/day).
-- Phase F (docs + legal): full docs set in `docs/`; `/terms` page (public, `src/app/(auth)/terms`), sign-up age/Terms line, "AI answers can be wrong" under AI answers, Hugging Face data line in the composer, no-advice line in `GENERAL_SYSTEM_PROMPT`, password minimum 12 (Supabase + form). HF Docker leftovers removed.
+- Phase F (docs + legal) done: full docs in `docs/`; `/terms` (Terms and privacy: legal basis, cookies, rights, breach notice, contact via GitHub); "AI answers can be wrong"; HF data line in the composer; no-advice line in `GENERAL_SYSTEM_PROMPT`; password minimum 12. Breach procedure in `docs/security.md`.
 - Owner settings done: 2FA on all accounts, GitHub ruleset `protect-main` (no deletion/force push), Dependabot alerts + security updates, secret scanning. Review Dependabot PRs before merging (they target `main`).
-- Pending: phone test on mobile data. README screenshots refreshed 2026-12-08. Licensed MIT (`LICENSE`).
 - Per-user cap: 10 owner-token answers per user per rolling 24 h (`SERVER_ANSWERS_PER_DAY` in conversations/handler.ts, counted via `rag.via = "server"`); chat shows a GPU wait timer (Gradio /call API has no queue position).
-- PDFs up to 10 MiB, uploaded browser → Supabase Storage (`src/lib/storage/browser-upload.ts`); self-service account deletion (`/api/account/delete`, SQL `delete_my_account()` — the only SECURITY DEFINER function). Both need migration `20261208120000_account_deletion_and_10mib_uploads.sql` applied in Supabase.
-- Big PDFs: limits 500 pages / 1,500,000 chars / 2,000 passages. Ingest embeds `INGEST_BATCH_SIZE` (150) passages per request into `document_chunk_staging`, browser loops with a progress bar until `done`, `finish_document_ingestion` swaps them in (migration `20261209120000_batched_ingestion_500_pages.sql`). ≤ 150 passages keep the one-call `persist_document_ingestion` path.
-- Later: signup captcha (Turnstile), CSP, SMTP confirm emails, "Connect Hugging Face" OAuth spike, measure live batch time, keep chat Mode after a failed reply, conversation rename.
+- **Uploads:** PDFs up to 10 MiB, browser → Supabase Storage (`src/lib/storage/browser-upload.ts`). Hint: "Up to 10 MiB and 500 pages · Text PDFs, not scans".
+- **Account deletion** (verified 2026-12-09): My Account → Delete account → `/api/account/delete` marks each PDF's document `deleting` (Storage RLS blocks removing PDFs of ready documents), removes the folder, then `delete_my_account()` (the only SECURITY DEFINER function) deletes the caller; rows cascade.
+- **Big PDFs** (verified locally 2026-12-09: 446 pages / 1,333 passages ready in ~80 s, answer cited the right pages): limits 500 pages / 1,500,000 chars / 2,000 passages. Ingest embeds `INGEST_BATCH_SIZE` (150) passages per request into `document_chunk_staging`; browser loops with a progress bar until `done`; `finish_document_ingestion` swaps them in atomically; interrupted runs resume. ≤ 150 passages keep the one-call `persist_document_ingestion` path. Over-long stored passages are embedded from their longest ≤ 512-token prefix (`allowPrefix`); over-long questions are still refused.
+- Dev gotcha: `localChunkEmbedder` is cached on `globalThis`, so hot reload keeps the old embedder — restart `npm run dev` after editing `src/lib/embeddings/`.
+- Supabase migrations applied: all 6 in `supabase/migrations/` (incl. `20261208120000_account_deletion_and_10mib_uploads.sql`, `20261209120000_batched_ingestion_500_pages.sql`). README screenshots refreshed 2026-12-08. Licensed MIT (`LICENSE`).
+- Pending: phone test on mobile data; measure the 446-page book's processing time on the live Vercel site (record in `docs/testing.md`).
+- Later: free SMTP (Brevo) → "Forgot password?" + Confirm email back on; signup captcha (Turnstile); CSP; "Download my data" export; "Connect Hugging Face" OAuth spike; keep chat Mode after a failed reply; conversation rename.
