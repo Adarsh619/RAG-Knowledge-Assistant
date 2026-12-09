@@ -4,7 +4,7 @@ import type {
   StoredDocument,
 } from "../../types/document.ts";
 import type { ExtractionResponse } from "../../types/extraction.ts";
-import type { IngestionResponse } from "../../types/ingestion.ts";
+import type { IngestedDocument, IngestionResponse } from "../../types/ingestion.ts";
 import type { EmbeddingResult } from "../../types/embedding.ts";
 import { handleExtractDocument } from "../pdf/extraction-handler.ts";
 import {
@@ -24,7 +24,7 @@ import {
   DOCUMENT_PAGE_SIZE,
   isDocumentId,
 } from "../storage/documents.ts";
-import { MAX_STORED_CHUNKS, PersistenceError } from "./repository.ts";
+import { INGEST_BATCH_SIZE, MAX_STORED_CHUNKS, PersistenceError } from "./repository.ts";
 import type { KnowledgeRepository } from "./repository.ts";
 
 export interface KnowledgeContext extends DocumentContext {
@@ -42,6 +42,9 @@ function failure(cause: unknown) {
     cause instanceof EmbeddingError
   )
     return json({ error: cause.message }, cause.status);
+  // Next.js dev can load the embedder module twice, breaking instanceof for its errors.
+  if (cause instanceof Error && cause.name === "EmbeddingError" && typeof (cause as EmbeddingError).status === "number")
+    return json({ error: cause.message }, (cause as EmbeddingError).status);
   return json(
     { error: "The document request could not be completed. Try again." },
     503,
@@ -86,7 +89,8 @@ export async function handleIngestDocument(
   context: KnowledgeContext | null,
   embed: (
     chunks: ExtractionResponse["chunking"]["chunks"],
-  ) => Promise<EmbeddingResult> = localChunkEmbedder.embedChunks,
+  ) => Promise<EmbeddingResult> = (chunks) =>
+    localChunkEmbedder.embedChunks(chunks, { allowPrefix: true }),
 ) {
   if (!context) return json({ error: "Sign in to manage documents." }, 401);
   try {
@@ -122,30 +126,62 @@ export async function handleIngestDocument(
         },
         422,
       );
-    if (source.chunking.chunks.length > MAX_STORED_CHUNKS)
+    const chunks = source.chunking.chunks;
+    const total = chunks.length;
+    if (total > MAX_STORED_CHUNKS)
       return json(
-        { error: "This document exceeds the 500-chunk development limit." },
+        {
+          error: `This PDF splits into ${total.toLocaleString("en")} passages; the limit is ${MAX_STORED_CHUNKS.toLocaleString("en")} per document.`,
+        },
         422,
       );
-    const embeddings = await embed(source.chunking.chunks);
-    if (
-      embeddings.dimension !== EMBEDDING_MODEL.dimension ||
-      embeddings.model !== EMBEDDING_MODEL.id ||
-      embeddings.revision !== EMBEDDING_MODEL.revision ||
-      embeddings.chunks.length !== source.chunking.chunks.length
-    )
-      throw new PersistenceError(
-        "The local embedding result does not match the configured model.",
+    const embedChecked = async (batch: typeof chunks) => {
+      const embeddings = await embed(batch);
+      if (
+        embeddings.dimension !== EMBEDDING_MODEL.dimension ||
+        embeddings.model !== EMBEDDING_MODEL.id ||
+        embeddings.revision !== EMBEDDING_MODEL.revision ||
+        embeddings.chunks.length !== batch.length
+      )
+        throw new PersistenceError(
+          "The local embedding result does not match the configured model.",
+        );
+      return embeddings;
+    };
+    const ready = (document: IngestedDocument) =>
+      json({
+        done: true,
+        processed: total,
+        total,
+        document,
+        message: `${document.originalFilename} is ready: ${document.chunkCount} chunks persisted with local ${document.embeddingDimension}-dimensional embeddings.`,
+      } satisfies IngestionResponse);
+    // Small PDFs: one request, exactly as before.
+    if (total <= INGEST_BATCH_SIZE)
+      return ready(
+        await context.repository.persist(
+          source,
+          await embedChecked(chunks),
+          input.reingest,
+        ),
       );
-    const document = await context.repository.persist(
-      source,
-      embeddings,
-      input.reingest,
-    );
-    return json({
-      document,
-      message: `${document.originalFilename} is ready: ${document.chunkCount} chunks persisted with local ${document.embeddingDimension}-dimensional embeddings.`,
-    } satisfies IngestionResponse);
+    // Large PDFs: each request embeds the next batch; the browser calls again until done.
+    // The server always re-reads its own PDF, so the browser never supplies text or vectors.
+    let staged = await context.repository.stagedCount(source);
+    if (staged < total) {
+      staged = await context.repository.stage(
+        source,
+        await embedChecked(chunks.slice(staged, staged + INGEST_BATCH_SIZE)),
+      );
+      if (staged < total)
+        return json({
+          done: false,
+          processed: staged,
+          total,
+          message: `Processed ${staged.toLocaleString("en")} of ${total.toLocaleString("en")} passages.`,
+        } satisfies IngestionResponse);
+    }
+    return ready(await context.repository.finish(source, input.reingest));
   } catch (cause) {
     return failure(cause);
   }
@@ -221,6 +257,8 @@ export async function handlePersistentDeletion(
         { error: "The document was not found in your library." },
         404,
       );
+    // Half-processed passages of this PDF are discarded too.
+    await context.repository.clearStaging(id).catch(() => {});
     const { error } = await context.storage
       .from(DOCUMENT_BUCKET)
       .remove([`${context.userId}/${id}`]);

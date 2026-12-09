@@ -25,7 +25,7 @@ erDiagram
 
 | Table | Key columns | Main constraints |
 | --- | --- | --- |
-| `documents` | `id`, `owner_id → auth.users` (cascade), `storage_name`, `storage_path`, `original_filename`, `file_size`, `ingestion_status` (`ready`/`deleting`), `page_count`, `chunk_count`, embedding model/revision/dimension | PDF only, 1 B–4 MiB, ≤ 100 pages, ≤ 200,000 characters, ≤ 500 chunks; path must equal `owner_id/storage_name` |
+| `documents` | `id`, `owner_id → auth.users` (cascade), `storage_name`, `storage_path`, `original_filename`, `file_size`, `ingestion_status` (`ready`/`deleting`), `page_count`, `chunk_count`, embedding model/revision/dimension | PDF only, 1 B–10 MiB, ≤ 500 pages, ≤ 1,500,000 characters, ≤ 2,000 chunks; path must equal `owner_id/storage_name` |
 | `document_chunks` | `document_id → documents` (cascade), `chunk_index`, `content`, `page_numbers[]`, offsets, `token_count`, `embedding vector(384)` | ≤ 1,200 characters, ≤ 512 tokens, overlap ≤ 200; embedding must be unit length |
 | `conversations` | `id`, `owner_id → auth.users` (cascade), `title` (≤ 120), `document_id` (optional scope), `next_turn_index` | Index `(owner_id, updated_at desc, id desc)` for history |
 | `messages` | `conversation_id → conversations` (cascade), `turn_index`, `role`, `content` (≤ 20,000), `status` (`pending`/`completed`/`failed`), `request_id`, `attempt_id`, `mode`, `sources` jsonb, `rag` jsonb | ≤ 5 sources and ≤ 16,000 bytes; `rag` ≤ 1,000 bytes; one pending turn per conversation (unique index); `(conversation_id, request_id, role)` unique |
@@ -34,14 +34,16 @@ erDiagram
 
 ## Functions (RPCs)
 
-All six are `security invoker` (they run with the caller's rights, so RLS still applies) and only the `authenticated` role may execute them.
+The six pipeline RPCs are `security invoker` (they run with the caller's rights, so RLS still applies) and only the `authenticated` role may execute them.
 
 | Function | Purpose |
 | --- | --- |
-| `persist_document_ingestion` | Replace a document's chunks in one transaction (failed re-ingest keeps the old version) |
+| `persist_document_ingestion` | Replace a document's chunks in one transaction (failed re-ingest keeps the old version); used for PDFs up to 150 passages |
+| `stage_document_chunks` / `finish_document_ingestion` | Large PDFs: save each 150-passage batch into `document_chunk_staging` (RLS owner-only, never searched), then replace the document's chunks from staging in one transaction |
 | `begin_document_deletion` / `finish_document_deletion` | Two-step delete across Storage and Postgres, retryable |
 | `search_document_chunks` | Exact cosine search: `1 - (embedding <=> query)`, owner + ready + model filters, top-k |
 | `begin_conversation_turn` / `complete_conversation_turn` | Save a pending question, then the answer + evidence atomically; 5-minute retry leases |
+| `delete_my_account` | The one `security definer` function: deletes only the caller (`auth.uid()`) from `auth.users`, refusing while the caller still has Storage files. Rows cascade |
 
 No approximate vector index is used: exact search is fast enough at this size.
 
@@ -56,22 +58,22 @@ No approximate vector index is used: exact search is fast enough at this size.
 
 | Resource | Free limit | Rough use |
 | --- | --- | --- |
-| Database | 500 MB | One chunk ≈ 1.2 KB text + 1.5 KB vector + overhead ≈ 3–4 KB. A full 500-chunk PDF ≈ 2 MB, so ~200 large PDFs before trouble |
-| Storage | 1 GB | ≤ 4 MiB per PDF, so ≥ 250 PDFs |
+| Database | 500 MB | One chunk ≈ 1.2 KB text + 1.5 KB vector + overhead ≈ 3–4 KB. A 446-page book (1,333 passages) ≈ 5–8 MB, so roughly 60–70 such books; staging briefly doubles one book while it processes |
+| Storage | 1 GB | ≤ 10 MiB per PDF, so ≥ 100 PDFs at the maximum, many more when smaller |
 | Pausing | After 7 days with no activity | Prevented by UptimeRobot calling `/api/health` every 30 min |
 
 Check usage weekly in Supabase → **Project Settings → Usage**.
 
 ## Retention
 
-Users delete documents and conversations themselves. Nothing is deleted automatically. Deleting a document keeps short evidence excerpts in old chats by design; deleting the chat removes them. Account deletion is manual (owner deletes the user in **Authentication → Users**; cascades remove documents, chunks, conversations and messages; then empty that user's Storage folder). Terms say demo data may be wiped.
+Users delete documents and conversations themselves. Nothing is deleted automatically. Deleting a document keeps short evidence excerpts in old chats by design; deleting the chat removes them. Users delete their whole account themselves (My Account → Delete account): the app removes their Storage folder, then `delete_my_account()` removes the user and every row cascades. Terms say demo data may be wiped.
 
 ## Rebuild, backup and restore
 
 The schema is fully reproducible from the repository:
 
 1. Create a Supabase project and enable the `vector` extension.
-2. In **SQL Editor** run `supabase/storage/documents.sql` **first**, then the four files in `supabase/migrations/` in filename order.
+2. In **SQL Editor** run `supabase/storage/documents.sql` **first**, then the six files in `supabase/migrations/` in filename order.
 3. Optional checks: the SQL files in `supabase/checks/`.
 
 User data (PDFs, chunks, chats) has **no automatic backup** on the Free plan. For a manual snapshot, use **Database → Backups** if offered, or `pg_dump` with the connection string from **Project Settings → Database** (keep the dump private; it contains user data). PDFs would need to be downloaded from Storage separately.

@@ -83,7 +83,7 @@ The browser never selects an AI endpoint, supplies an owner ID, posts embeddings
 
 ## Ingestion and deletion
 
-`POST /api/documents` validates the multipart body, PDF extension/MIME/header and 4 MiB size, then uploads into `<user UUID>/<random UUID>--<safe basename>.pdf`. Random naming prevents collisions and overwriting; Storage ownership/folder policies provide an independent boundary.
+The browser validates the PDF extension/MIME/header and 10 MiB size, then uploads straight to Supabase Storage (Vercel functions cap request bodies at 4.5 MB) into `<user UUID>/<random UUID>--<safe basename>.pdf`. Random naming prevents collisions and overwriting; Storage ownership/folder policies provide an independent boundary.
 
 `POST /api/documents/ingest` downloads the owner's private PDF, extracts each physical page, creates deterministic 1,200-character chunks with up to 200-character overlap, and embeds in batches of four. Tokenization refuses inputs above 512 tokens. The pinned CPU/q8 MiniLM produces mean-pooled unit vectors of dimension 384. Its lazy singleton persists across module reloads within a process; it does not cache private document text. Runtime never fetches models remotely.
 

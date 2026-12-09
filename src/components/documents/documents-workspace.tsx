@@ -12,8 +12,10 @@ import { ExtractionPreview } from "./extraction-preview";
 import { ChunkPreview } from "./chunk-preview";
 import { RetrievalInspector } from "./retrieval-inspector";
 import { readApiResponse } from "@/lib/http/client-response";
+import { uploadPdf } from "@/lib/storage/browser-upload";
 import type { ExtractionResponse } from "@/types/extraction";
 import type { EmbeddingResponse } from "@/types/embedding";
+import type { IngestionResponse } from "@/types/ingestion";
 import {
   formatFileSize,
   MAX_PDF_SIZE_LABEL,
@@ -44,6 +46,7 @@ export function DocumentsWorkspace() {
   const [embedding, setEmbedding] = useState<EmbeddingResponse | null>(null);
   const [embeddingId, setEmbeddingId] = useState<string | null>(null);
   const [ingestingId, setIngestingId] = useState<string | null>(null);
+  const [progress, setProgress] = useState<{ processed: number; total: number } | null>(null);
   const [failedIngestionId, setFailedIngestionId] = useState<string | null>(
     null,
   );
@@ -138,14 +141,7 @@ export function DocumentsWorkspace() {
     setError(null);
     setSuccess(null);
     try {
-      const form = new FormData();
-      form.set("file", selectedFile);
-      const response = await fetch("/api/documents", {
-        method: "POST",
-        body: form,
-      });
-      const body = await readApiResponse<DocumentMutationResponse>(response);
-      setSuccess(body.message);
+      setSuccess(await uploadPdf(selectedFile));
       setSelectedFile(null);
       if (fileInput.current) fileInput.current.value = "";
       await loadDocuments();
@@ -272,17 +268,24 @@ export function DocumentsWorkspace() {
     setSuccess(null);
     setConfirmDeleteId(null);
     try {
-      const response = await fetch("/api/documents/ingest", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: document.id,
-          reingest: document.ingestion?.status === "ready",
-        }),
-        cache: "no-store",
-        signal: controller.signal,
-      });
-      await readApiResponse<DocumentMutationResponse>(response);
+      // Large PDFs are processed in batches: call again until the server reports done.
+      // Interrupted runs resume where they stopped; the server tracks what is saved.
+      for (;;) {
+        const response = await fetch("/api/documents/ingest", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: document.id,
+            reingest: document.ingestion?.status === "ready",
+          }),
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const step = await readApiResponse<IngestionResponse>(response);
+        if (controller.signal.aborted) break;
+        setProgress({ processed: step.processed, total: step.total });
+        if (step.done) break;
+      }
       if (!controller.signal.aborted) setSuccess(`${document.name} is ready for AI.`);
     } catch (cause) {
       if (!controller.signal.aborted) {
@@ -297,6 +300,7 @@ export function DocumentsWorkspace() {
       if (!controller.signal.aborted) {
         await loadDocuments();
         setIngestingId(null);
+        setProgress(null);
       }
       mutating.current = false;
     }
@@ -326,11 +330,13 @@ export function DocumentsWorkspace() {
           if (event.dataTransfer.files.length !== 1) { setSelectedFile(null); setError("Choose one PDF at a time."); return; }
           chooseFile(event.dataTransfer.files[0]);
         }}><Icon name="upload" /><p>{dragging ? "Drop your PDF here" : selectedFile ? selectedFile.name : "Drag a PDF here, or choose a file"}</p><button type="button" className="secondary-link choose-pdf" disabled={busy} onClick={() => fileInput.current?.click()}>Choose PDF</button></div>
-        <div className="upload-submit"><p id="upload-hint">PDF only · Up to {MAX_PDF_SIZE_LABEL} · Private to your account</p><button type="submit" disabled={!selectedFile || busy || loadingList} className="primary-link"><Icon name="upload" />{uploading ? "Uploading…" : "Upload PDF"}</button></div>
+        <div className="upload-submit"><p id="upload-hint">PDF only · Up to {MAX_PDF_SIZE_LABEL} and 500 pages · Text PDFs, not scans · Private to your account</p><button type="submit" disabled={!selectedFile || busy || loadingList} className="primary-link"><Icon name="upload" />{uploading ? "Uploading…" : "Upload PDF"}</button></div>
         {selectedFile && <p className="mt-2 text-xs text-slate-500 wrap-anywhere">Selected: {selectedFile.name} · {formatFileSize(selectedFile.size)}</p>}
       </form>
     </section>
-    {(uploading || extractingId || ingestingId) && <p role="status" className="mt-4 text-sm text-emerald-800">{uploading ? "Uploading your private PDF…" : extractingId ? "Preparing your text and chunk previews…" : "Processing for AI. Reading, organizing and indexing your PDF locally. This can take a moment."}</p>}
+    {(uploading || extractingId || ingestingId) && <div role="status" className="mt-4 text-sm text-emerald-800">{uploading ? "Uploading your private PDF…" : extractingId ? "Preparing your text and chunk previews…" : progress && progress.total > progress.processed
+          ? <><p>Processing for AI… {progress.processed.toLocaleString()} / {progress.total.toLocaleString()} passages ({Math.floor(progress.processed / progress.total * 100)}%). Keep this tab open; if it closes, choose Process for AI again to continue.</p><progress className="ingest-progress" max={progress.total} value={progress.processed} aria-label="Processing progress" /></>
+          : "Processing for AI. Reading, organizing and indexing your PDF. Large books are processed in steps and can take a few minutes."}</div>}
     {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-4 text-sm leading-6 text-red-700">{error}</p>}
     {success && <p role="status" className="mt-4 rounded-xl bg-emerald-50 p-4 text-sm leading-6 text-emerald-800">{success}</p>}
     <section aria-labelledby="documents-heading" aria-busy={loadingList}>

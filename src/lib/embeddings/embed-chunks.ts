@@ -36,6 +36,7 @@ export function createChunkEmbedder(
 
   async function embedChunks(
     chunks: DocumentChunk[],
+    { allowPrefix = false }: { allowPrefix?: boolean } = {},
   ): Promise<EmbeddingResult> {
     const modelReused = chunks.length > 0 && modelPromise !== null;
     const embedded: EmbeddedChunk[] = [];
@@ -72,15 +73,29 @@ export function createChunkEmbedder(
           "The local tokenizer returned an invalid result.",
         );
       }
+      // Questions are refused above. For stored passages (allowPrefix), a rare dense one
+      // (ISBN lists, tables) gets a search vector from its longest fitting prefix; the
+      // passage itself is stored and cited in full, and the model never truncates silently.
       const oversizedIndex = tokenCounts.findIndex(
         (count) => count > EMBEDDING_MODEL.maxInputTokens,
       );
-      if (oversizedIndex !== -1) {
+      if (oversizedIndex !== -1 && !allowPrefix) {
         throw new EmbeddingError(
-          `Chunk ${chunks[oversizedIndex].chunkIndex} exceeds the local model's 512-token input limit. This document needs smaller token-aware chunks before embedding; no text was truncated.`,
+          `Chunk ${chunks[oversizedIndex].chunkIndex} exceeds the local model's 512-token input limit; no text was truncated.`,
           422,
         );
       }
+      const inputs = chunks.map((chunk, index) => {
+        if (tokenCounts[index] <= EMBEDDING_MODEL.maxInputTokens) return chunk.text;
+        let low = 1, high = chunk.text.length - 1;
+        while (low < high) {
+          const middle = Math.ceil((low + high) / 2);
+          if (model.countTokens(chunk.text.slice(0, middle)) <= EMBEDDING_MODEL.maxInputTokens) low = middle;
+          else high = middle - 1;
+        }
+        tokenCounts[index] = model.countTokens(chunk.text.slice(0, low));
+        return chunk.text.slice(0, low);
+      });
       let batchCount = 0;
       for (
         let offset = 0;
@@ -89,7 +104,7 @@ export function createChunkEmbedder(
       ) {
         const batch = chunks.slice(offset, offset + EMBEDDING_MODEL.batchSize);
         const output = await model(
-          batch.map((chunk) => chunk.text),
+          inputs.slice(offset, offset + EMBEDDING_MODEL.batchSize),
           { pooling: "mean", normalize: true },
         );
         if (

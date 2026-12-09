@@ -56,14 +56,10 @@ export default function TermsPage() {
 
       <h2>Keeping and deleting data</h2>
       <p>You can delete any document (file and passages) or conversation yourself at any time. Nothing else is deleted automatically, but demo data may be wiped without notice, so keep your own copies.</p>
-      <p>
-        To delete your whole account, open an issue on the{" "}
-        <a href="https://github.com/Adarsh619/RAG-Knowledge-Assistant/issues" target="_blank" rel="noreferrer">project’s GitHub page</a>{" "}
-        without posting personal details; the owner will arrange it.
-      </p>
+      <p>You can delete your whole account at any time from <strong>My Account → Delete account</strong>. This immediately and permanently removes your account, PDFs, search index and conversations.</p>
 
       <h2>Your rights</h2>
-      <p>You can ask to see, correct, export or delete your personal data, or object to how it is used. If you are in the EU or UK you can also complain to your data protection authority.</p>
+      <p>You can delete your account yourself, and ask to see, correct or export your personal data, or object to how it is used. If you are in the EU or UK you can also complain to your data protection authority.</p>
       <p>If personal data is ever exposed in a security incident, affected users will be told by email and, where the law requires, the authority will be notified within 72 hours.</p>
 
       <h2>Who runs Groundwork</h2>

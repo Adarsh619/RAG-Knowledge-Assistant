@@ -3,8 +3,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { IngestedDocument } from "../../types/ingestion.ts";
 import type { ExtractionResponse } from "../../types/extraction.ts";
 import type { EmbeddingResult } from "../../types/embedding.ts";
+import { EMBEDDING_MODEL } from "../embeddings/config.ts";
 
-export const MAX_STORED_CHUNKS = 500;
+export const MAX_STORED_CHUNKS = 2000;
+/** Passages embedded per request; keeps each request far below Vercel's 300 s limit. */
+export const INGEST_BATCH_SIZE = 150;
 const columns =
   "id,storage_name,storage_path,original_filename,file_size,ingestion_status,page_count,extracted_characters,source_characters,chunk_count,embedding_model,embedding_revision,embedding_dimension,processed_at,created_at";
 
@@ -45,6 +48,22 @@ function mapRow(row: DocumentRow): IngestedDocument {
   };
 }
 
+// pgvector accepts its textual array representation through PostgREST JSON.
+function chunkRows(result: EmbeddingResult) {
+  return result.chunks.map((chunk) => ({
+    chunk_index: chunk.chunkIndex,
+    content: chunk.text,
+    character_count: chunk.characterCount,
+    page_numbers: chunk.pageNumbers,
+    start_offset: chunk.startOffset,
+    end_offset: chunk.endOffset,
+    overlap_with_previous: chunk.overlapWithPrevious,
+    forced_word_split: chunk.forcedWordSplit,
+    token_count: chunk.tokenCount,
+    embedding: JSON.stringify(chunk.embedding),
+  }));
+}
+
 export class PersistenceError extends Error {
   status: number;
   constructor(message: string, status = 503) {
@@ -79,6 +98,13 @@ export interface KnowledgeRepository {
     result: EmbeddingResult,
     reingest: boolean,
   ): Promise<IngestedDocument>;
+  /** Passages already staged for this exact file (same size and passage count). */
+  stagedCount(source: ExtractionResponse): Promise<number>;
+  /** Saves one embedded batch; returns how many passages are staged in total. */
+  stage(source: ExtractionResponse, result: EmbeddingResult): Promise<number>;
+  /** Replaces the document's chunks with every staged passage in one transaction. */
+  finish(source: ExtractionResponse, reingest: boolean): Promise<IngestedDocument>;
+  clearStaging(name: string): Promise<void>;
   beginDeletion(name: string): Promise<string | null>;
   finishDeletion(name: string): Promise<void>;
 }
@@ -133,24 +159,62 @@ export function createKnowledgeRepository(
           p_embedding_revision: result.revision,
           p_embedding_dimension: result.dimension,
           p_reingest: reingest,
-          p_chunks: result.chunks.map((chunk) => ({
-            chunk_index: chunk.chunkIndex,
-            content: chunk.text,
-            character_count: chunk.characterCount,
-            page_numbers: chunk.pageNumbers,
-            start_offset: chunk.startOffset,
-            end_offset: chunk.endOffset,
-            overlap_with_previous: chunk.overlapWithPrevious,
-            forced_word_split: chunk.forcedWordSplit,
-            token_count: chunk.tokenCount,
-            embedding: JSON.stringify(chunk.embedding),
-          })),
+          p_chunks: chunkRows(result),
         })
         .single();
       checkError(error);
       if (!data)
         throw new PersistenceError("No persisted document was returned.");
       return mapRow(data as DocumentRow);
+    },
+    async stagedCount(source) {
+      const { count, error } = await client
+        .from("document_chunk_staging")
+        .select("chunk_index", { count: "exact", head: true })
+        .eq("owner_id", owner)
+        .eq("storage_name", source.document.id)
+        .eq("file_size", source.document.size)
+        .eq("total_chunks", source.chunking.chunks.length);
+      checkError(error);
+      return count ?? 0;
+    },
+    async stage(source, result) {
+      const { data, error } = await client.rpc("stage_document_chunks", {
+        p_storage_name: source.document.id,
+        p_file_size: source.document.size,
+        p_total: source.chunking.chunks.length,
+        p_chunks: chunkRows(result),
+      });
+      checkError(error);
+      return data as number;
+    },
+    async finish(source, reingest) {
+      const { data, error } = await client
+        .rpc("finish_document_ingestion", {
+          p_storage_name: source.document.id,
+          p_file_size: source.document.size,
+          p_page_count: source.extraction.pageCount,
+          p_extracted_characters: source.extraction.characterCount,
+          p_source_characters: source.chunking.sourceCharacterCount,
+          p_embedding_model: EMBEDDING_MODEL.id,
+          p_embedding_revision: EMBEDDING_MODEL.revision,
+          p_embedding_dimension: EMBEDDING_MODEL.dimension,
+          p_total: source.chunking.chunks.length,
+          p_reingest: reingest,
+        })
+        .single();
+      checkError(error);
+      if (!data)
+        throw new PersistenceError("No persisted document was returned.");
+      return mapRow(data as DocumentRow);
+    },
+    async clearStaging(name) {
+      const { error } = await client
+        .from("document_chunk_staging")
+        .delete()
+        .eq("owner_id", owner)
+        .eq("storage_name", name);
+      checkError(error);
     },
     async beginDeletion(name) {
       const { data, error } = await client.rpc("begin_document_deletion", {

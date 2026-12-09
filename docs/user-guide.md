@@ -9,8 +9,8 @@ Follow [local setup](setup.md) first. On a prepared checkout, start Ollama and r
 ## Add knowledge
 
 1. Open **Documents**, drag one PDF into the upload area or choose **Choose PDF**.
-2. Upload the file. PDFs must be nonempty and no larger than **4 MiB**; important checks also run on the server.
-3. Choose **Process for AI**. Existing extraction, chunking, local embeddings and database ingestion run together.
+2. Upload the file. PDFs must be nonempty and no larger than **10 MiB**; important checks also run on the server.
+3. Choose **Process for AI**. Small PDFs finish in one step. Large books (up to 500 pages) are processed in steps with a progress bar; keep the tab open, and if it closes, choose **Process for AI** again to continue where it stopped.
 4. Wait for **Ready for AI** before asking document questions. A scanned/image-only PDF needs OCR, which this app does not provide.
 
 The overflow menu exposes details, text/chunk previews, indexing information, re-processing and deletion. The context panel shows available metadata; page/chunk information appears after processing. Failed re-processing preserves the previous ready index. Do not upload hostile or sensitive production documents to this learning application.

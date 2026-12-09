@@ -17,6 +17,7 @@ export const config = {
     "/api/chat",
     "/api/ai/status",
     "/api/conversations/:path*",
+    "/api/account/:path*",
     "/api/documents/:path*",
   ],
 };

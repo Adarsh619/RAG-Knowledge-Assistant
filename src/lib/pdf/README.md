@@ -4,7 +4,7 @@
 
 The parser uses an installed local worker through `getData()`; it does not download a worker or send PDFs to a processing service. Next.js keeps `pdf-parse` and its native dependency external to the server bundle. The native canvas dependency belongs to the library; the application calls no rendering, image extraction, or OCR method. JavaScript evaluation and worker network fetch are disabled. Parser resources are destroyed in `finally`.
 
-Input remains capped at 4 MiB. For this development phase, extraction rejects PDFs over 100 pages or 200,000 decoded characters rather than silently returning an incomplete document. Those limits bound accepted results; they are not a hard CPU/memory sandbox for arbitrary PDFs. No extracted content or credentials are logged.
+Input is capped at 10 MiB. Extraction rejects PDFs over 500 pages or 1,500,000 decoded characters rather than silently returning an incomplete document. Those limits bound accepted results; they are not a hard CPU/memory sandbox for arbitrary PDFs. No extracted content or credentials are logged.
 
 `extraction-handler.ts` receives an already verified user context. It accepts only one validated document ID in a small JSON request and reconstructs `user-id/document-id` itself. It calls the normal authenticated Supabase Storage client's `download()` with caching disabled. The existing private bucket's SELECT policy remains the authoritative owner check. No service-role key, signed URL, public URL, or caller-provided owner/path is used.
 

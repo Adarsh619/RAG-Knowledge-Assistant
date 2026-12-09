@@ -3,12 +3,12 @@ import "server-only";
 import { getData } from "pdf-parse/worker";
 import { PDFParse } from "pdf-parse";
 import type { PdfExtraction } from "../../types/extraction.ts";
-import { MAX_PDF_BYTES } from "../storage/documents.ts";
+import { MAX_PDF_BYTES, MAX_PDF_SIZE_LABEL } from "../storage/documents.ts";
 
 PDFParse.setWorker(getData());
 
-export const MAX_EXTRACTION_PAGES = 100;
-export const MAX_EXTRACTED_CHARACTERS = 200_000;
+export const MAX_EXTRACTION_PAGES = 500;
+export const MAX_EXTRACTED_CHARACTERS = 1_500_000;
 
 export class PdfExtractionError extends Error {
   status: number;
@@ -23,7 +23,7 @@ export async function extractPdfText(
 ): Promise<PdfExtraction> {
   if (!bytes.byteLength || bytes.byteLength > MAX_PDF_BYTES) {
     throw new PdfExtractionError(
-      "Choose a nonempty PDF no larger than 4 MiB.",
+      `Choose a nonempty PDF no larger than ${MAX_PDF_SIZE_LABEL}.`,
       413,
     );
   }
@@ -42,7 +42,7 @@ export async function extractPdfText(
     const info = await parser.getInfo();
     if (info.total > MAX_EXTRACTION_PAGES) {
       throw new PdfExtractionError(
-        "Development extraction supports PDFs with up to 100 pages.",
+        `This PDF has ${info.total} pages. Groundwork supports PDFs with up to ${MAX_EXTRACTION_PAGES} pages.`,
       );
     }
     const pages: PdfExtraction["pages"] = [];
@@ -61,7 +61,7 @@ export async function extractPdfText(
       characterCount += text.length;
       if (characterCount > MAX_EXTRACTED_CHARACTERS) {
         throw new PdfExtractionError(
-          "This PDF exceeds the development extraction limit of 200,000 characters.",
+          "This PDF has more than 1,500,000 characters of text, the limit per document.",
         );
       }
       pages.push({ pageNumber, text });

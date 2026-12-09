@@ -9,6 +9,7 @@ import {
 import {
   DOCUMENT_BUCKET,
   MAX_PDF_BYTES,
+  MAX_PDF_SIZE_LABEL,
   documentDisplayName,
   hasPdfHeader,
   isDocumentId,
@@ -83,7 +84,7 @@ export async function handleExtractDocument(
     }
     if (!file.size || file.size > MAX_PDF_BYTES) {
       return json(
-        { error: "Choose a nonempty PDF no larger than 4 MiB." },
+        { error: `Choose a nonempty PDF no larger than ${MAX_PDF_SIZE_LABEL}.` },
         413,
       );
     }

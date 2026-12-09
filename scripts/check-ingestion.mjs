@@ -197,6 +197,10 @@ test("Phase 8 authenticated persistence contracts, with network blocked", async 
         };
         return current;
       },
+      async stagedCount() { return 0; },
+      async stage() { assert.fail("small PDFs never use staging"); },
+      async finish() { assert.fail("small PDFs never use staging"); },
+      async clearStaging() {},
       async beginDeletion() {
         if (!exists && !current) return null;
         current = {

@@ -142,8 +142,8 @@ test("Real PDF parser and authenticated extraction-to-chunking pipeline, with no
       "page-count cap rejects a tiny but excessive-page PDF",
       async () => {
         await assert.rejects(
-          extractPdfText(createTextPdf(Array(101).fill(""))),
-          /up to 100 pages/,
+          extractPdfText(createTextPdf(Array(501).fill(""))),
+          /up to 500 pages/,
         );
       },
     );
@@ -151,10 +151,10 @@ test("Real PDF parser and authenticated extraction-to-chunking pipeline, with no
       await assert.rejects(
         extractPdfText(
           createTextPdf(
-            Array(80).fill(Array(45).fill("A".repeat(60)).join("\n")),
+            Array(500).fill(Array(45).fill("A".repeat(70)).join("\n")),
           ),
         ),
-        /200,000 characters/,
+        /1,500,000 characters/,
       );
     });
     await t.test(

@@ -43,8 +43,8 @@ Reading long PDFs to find one answer is slow, and general chatbots answer confid
 
 | Area | Feature |
 | --- | --- |
-| Accounts | Email/password sign-up (12+ characters, no email confirmation in the demo), sign-in, sign-out, account page, terms page |
-| Documents | Upload PDF (≤ 4 MiB, ≤ 100 pages) → Process for AI → Ready; delete; re-process |
+| Accounts | Self-service account deletion; email/password sign-up (12+ characters, no email confirmation in the demo), sign-in, sign-out, account page, terms page |
+| Documents | Upload PDF (≤ 10 MiB, ≤ 500 pages, progress bar for large books) → Process for AI → Ready; delete; re-process |
 | Chat | Modes: Documents, General AI, Auto; document scope; streamed, formatted answers; Sources panel; saved history; retry |
 | Generation fallback | Visitor's free GPU quota → site's GPU quota → Evidence answer (exact passages) |
 | UI | Responsive workspace, light/dark/system theme, keyboard and screen-reader support |

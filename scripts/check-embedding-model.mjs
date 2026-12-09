@@ -128,7 +128,7 @@ test("Real cached MiniLM CPU embeddings, semantic similarity and zero network", 
       },
     );
     await t.test(
-      "real tokenizer detects capacity overflow before the pipeline can truncate",
+      "real tokenizer: an over-long passage is embedded from a fitting prefix",
       async () => {
         const oversized = {
           ...inputs[0],
@@ -136,11 +136,10 @@ test("Real cached MiniLM CPU embeddings, semantic similarity and zero network", 
           characterCount: 600,
           endOffset: 600,
         };
-        await assert.rejects(
-          localChunkEmbedder.embedChunks([oversized]),
-          (error) =>
-            error.status === 422 && /no text was truncated/.test(error.message),
-        );
+        const result = await localChunkEmbedder.embedChunks([oversized], { allowPrefix: true });
+        assert.equal(result.chunks[0].text, oversized.text);
+        assert.ok(result.chunks[0].tokenCount <= 512);
+        assert.equal(result.chunks[0].embedding.length, 384);
       },
     );
     await t.test(

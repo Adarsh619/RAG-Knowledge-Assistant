@@ -32,14 +32,20 @@
 | Method and path | Body | Result |
 | --- | --- | --- |
 | `GET /api/documents?offset=0` | — | `{ documents, nextOffset }`: the owner's PDFs with ingestion state |
-| `POST /api/documents` | `multipart/form-data` with `file` (PDF, ≤ 4 MiB, real `%PDF` header) | `201` with the stored document. Stored at `<user id>/<uuid>--<safe name>.pdf` |
+| `POST /api/documents` | `multipart/form-data` with `file` (PDF, real `%PDF` header) | `201`. Kept for small uploads/tests; Vercel rejects bodies over 4.5 MB. **The app uploads in the browser straight to Supabase Storage** (≤ 10 MiB, path `<user id>/<uuid>--<safe name>.pdf`, enforced by Storage RLS and the bucket limit) |
 | `DELETE /api/documents` | `{ "id": "<storage name>" }` | `{ message }`. Removes the file, metadata and chunks. Old chat evidence stays |
-| `POST /api/documents/ingest` | `{ "id": "<storage name>", "reingest"?: boolean }` | `{ document, message }`: extract → chunk → embed (MiniLM) → save in one transaction. `409` if already ready and `reingest` is not `true` |
+| `POST /api/documents/ingest` | `{ "id": "<storage name>", "reingest"?: boolean }` | `{ done, processed, total, message, document? }`. ≤ 150 passages: extract → chunk → embed → save in one call (`done: true`). Larger PDFs: each call re-reads the owned PDF, embeds the next 150 passages into staging and returns `done: false`; the browser repeats the call until `done: true`, when all passages replace the document's index in one transaction. Interrupted runs resume. `409` if already ready and `reingest` is not `true`; `422` over the page/text/passage limits |
 | `POST /api/documents/extract` | `{ "id" }` | Page text preview (learning inspector) |
 | `POST /api/documents/embed` | `{ "id" }` | Chunk + embedding preview (learning inspector; hidden in production UI) |
 | `POST /api/documents/search` | `{ "question", "topK"?, "minSimilarity"?, "documentId"? }` | Ranked owned chunks with similarity scores (retrieval inspector) |
 
-Limits: 100 pages, 200,000 extracted characters, 500 chunks, 512 tokens per chunk.
+Limits: 500 pages, 1,500,000 extracted characters, 2,000 passages, 512 tokens per passage. Text PDFs only (no OCR).
+
+### Account
+
+| Method and path | Body | Result |
+| --- | --- | --- |
+| `POST /api/account/delete` | `{ "confirm": "DELETE" }` | `{ deleted: true }` and signed out. Calls `delete_my_account()` first; if PDFs remain it removes the user's Storage folder, then deletes the account (all rows cascade). If the database function is missing or fails, nothing is removed (`503`) |
 
 ### Conversations
 

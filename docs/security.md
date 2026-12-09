@@ -17,8 +17,8 @@ Checklists are tracked in the owner's Notion **Security Checklist** and **AI Leg
 
 | Control | How |
 | --- | --- |
-| Data access | RLS owner-only on every table and Storage folder; explicit owner filters; anonymous role has no table grants; publishable key only, no service-role key |
-| Input limits | Body byte caps, unknown fields rejected, PDF ≤ 4 MiB / 100 pages / 200,000 chars, prompt ≤ 7,000 bytes, Space input ≤ 9,000 chars, answer ≤ 12,000 chars |
+| Data access | Browser uploads go straight to Storage, limited by RLS to the user's own folder and by the bucket (10 MiB, PDF). One `security definer` function, `delete_my_account()`, deletes only the caller. RLS owner-only on every table and Storage folder; explicit owner filters; anonymous role has no table grants; publishable key only, no service-role key |
+| Input limits | Body byte caps, unknown fields rejected, PDF ≤ 10 MiB / 500 pages / 1,500,000 chars / 2,000 passages, prompt ≤ 7,000 bytes, Space input ≤ 9,000 chars, answer ≤ 12,000 chars |
 | Same-origin | Mutations reject cross-origin requests |
 | Signed turns | Prepared ZeroGPU turns are HMAC-SHA256 signed with `TURN_SIGNING_SECRET`, expire after 6 minutes; the browser can add answer text only |
 | Rate limits | ZeroGPU quotas; per-user cap of 10 owner-quota answers per rolling 24 h (counted from the user's own messages, so deleting chats resets it; new accounts get a new cap). No general request limiter |

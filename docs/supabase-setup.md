@@ -6,7 +6,7 @@
 
 1. Use a **Free** project with email/password Auth and email confirmation enabled.
 2. Set Auth Site URL to `http://localhost:3000`; allow `http://localhost:3000/auth/callback` as a redirect URL. Open confirmation links in the same browser that started signup (PKCE verifier cookie). Default email delivery can restrict recipients to project team members and impose rate limits; do not disable confirmation or upgrade merely to run a test.
-3. On a **fresh project only**, review and run `supabase/storage/documents.sql` to create the private `documents` bucket and owner policies. It limits uploads to PDFs of at most 4 MiB.
+3. On a **fresh project only**, review and run `supabase/storage/documents.sql` to create the private `documents` bucket and owner policies. It limits uploads to PDFs (the 2026-12-08 migration raises the limit to 10 MiB).
 4. Apply these reviewed migrations **once, in order**, using the SQL Editor or your migration workflow:
 
 | File | Purpose |

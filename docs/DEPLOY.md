@@ -17,7 +17,7 @@ flowchart LR
 ## 1. Supabase (database, files, accounts)
 
 1. Create a project on supabase.com (Free plan).
-2. **SQL Editor:** run `supabase/storage/documents.sql` first, then the four files in `supabase/migrations/` in filename order. See [Supabase setup](supabase-setup.md) and [Database](DATABASE.md).
+2. **SQL Editor:** run `supabase/storage/documents.sql` first, then the six files in `supabase/migrations/` in filename order. See [Supabase setup](supabase-setup.md) and [Database](DATABASE.md).
 3. **Authentication → URL Configuration:** Site URL = your Vercel URL; add `https://<your-site>/auth/callback` to Redirect URLs.
 4. **Authentication → Sign In / Providers → Email:** turn **Confirm email** off (the free sender only emails project members) and set the minimum password length to **12**.
 5. **Project Settings → API:** copy the project URL and the **publishable** key (`sb_publishable_…`). Never use a service-role key.

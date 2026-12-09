@@ -2,7 +2,7 @@
 
 [Documentation index](README.md) · [Local setup](setup.md)
 
-**Latest run (2026-12-08):** TypeScript, lint and **252/252** offline tests pass. There is no CI: run the checks locally before every commit. Earlier records (218 tests in the final UI pass) are historical.
+**Latest run (2026-12-08):** TypeScript, lint and **260/260** offline tests pass. There is no CI: run the checks locally before every commit. Earlier records (218 tests in the final UI pass) are historical.
 
 ## Test suites
 
@@ -16,6 +16,8 @@
 | `hardening`, `ui`, `chat-modes` | Same-origin checks, limits, UI helpers, Documents/General/Auto dispatch |
 | `embedded`, `evidence`, `zerogpu` | Embedded runtime, Evidence answers, signed turn tokens (tamper/expiry), prepare → complete, guest → server → evidence fallback, Space client |
 | `markdown` | Safe markdown subset used for answers |
+| `batching` | Large-PDF processing in 150-passage steps, resume after interruption, restart when the file changed, single final save |
+| `account` | Account deletion: confirmation, same-origin, files removed before the account, nothing removed if the database step fails |
 
 All suites use offline fakes: no real network, model or GPU. They never spend ZeroGPU quota.
 
@@ -31,6 +33,8 @@ Run after each deploy to `main`, on a laptop and a phone:
 6. General AI question → "General AI answer" label, no sources.
 7. Reload → history and evidence restored.
 8. Composer shows the Hugging Face data line; `/terms` opens.
+
+**Large-PDF timing (measured 2026-12-09, local dev on a 12-core laptop):** `discovery-program-ebook.pdf`, 6.2 MiB, 446 pages, 1,333 passages → 9 steps of 150 passages, ~7–10 s each, **Ready in ~80 s**; a Documents question then cited pages 25–48. Vercel's CPU is slower: measure there after deploy and record it here.
 
 **Quota caveats:** each live answer uses real ZeroGPU quota (a visitor's ~3 guest runs/day per IP, then the owner's 5 GPU-min/day). Test sparingly; to test the Evidence fallback without spending quota use `LOCAL_RUNTIME=evidence` locally. Quotas reset on a rolling 24-hour window.
 
@@ -54,7 +58,7 @@ Tests cover offline auth/session/redirect fixtures, file type/size/path checks, 
 *(Original local checklist, Ollama runtime.)* Run the production build locally on loopback with local Ollama available. Use disposable synthetic documents only; generated fixtures are ignored under `.setup-cache/`.
 
 1. Sign up/confirm or sign in directly in the app. Never give test automation/chat your password. Test an invalid password and a signed-out protected route; reload and confirm the legitimate session persists. Sign out and verify APIs return 401. If using an existing session, record that fresh signup/login/logout were not rerun.
-2. Upload a text PDF ≤4 MiB; verify listing/name/size/date and refresh. Reject `.txt`, a false PDF header, an empty file and >4 MiB. Existing scripts can generate these fixtures without real private data.
+2. Upload a text PDF ≤10 MiB; verify listing/name/size/date and refresh. Reject `.txt`, a false PDF header, an empty file and >10 MiB. Existing scripts can generate these fixtures without real private data.
 3. Extract text; verify physical pages and readable preview. Inspect chunks ≤1,200 characters with ≤200 overlap. Empty/image-only PDFs should produce no chunks; malformed/encrypted inputs should fail visibly.
 4. Choose Process for AI, wait for Ready, refresh and confirm persisted chunk/model/date metadata. Re-process; verify the same document record persists without indefinite duplicates.
 5. Search a known topic across all ready documents and in one document. Inspect pages/excerpts/scores. Change top-k/threshold within their bounds; unrelated questions should score lower.

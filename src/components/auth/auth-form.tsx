@@ -12,10 +12,12 @@ export function AuthForm({
   mode,
   next,
   confirmationFailed,
+  accountDeleted,
 }: {
   mode: "login" | "signup";
   next: string;
   confirmationFailed?: boolean;
+  accountDeleted?: boolean;
 }) {
   const submitting = useRef(false);
   const [pending, setPending] = useState(false);
@@ -25,7 +27,9 @@ export function AuthForm({
       ? "The confirmation link could not be completed. Try signing in first: your email may already be confirmed. If it is still unconfirmed, request a fresh link below and open it in the same browser."
       : null,
   );
-  const [success, setSuccess] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(
+    accountDeleted ? "Your account and all its data were deleted." : null,
+  );
   const signingUp = mode === "signup";
   const destination = getSafeNextPath(next);
 

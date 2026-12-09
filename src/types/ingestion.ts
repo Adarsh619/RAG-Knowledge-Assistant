@@ -16,7 +16,11 @@ export interface IngestedDocument {
   createdAt: string;
 }
 
+/** One "Process for AI" step. Large PDFs take several steps; `done` marks the last. */
 export interface IngestionResponse {
-  document: IngestedDocument;
+  done: boolean;
+  processed: number;
+  total: number;
   message: string;
+  document?: IngestedDocument;
 }

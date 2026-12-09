@@ -31,7 +31,7 @@
     "local:check": "node --conditions=react-server scripts/check-local-runtime.mjs",
     "test:rag": "node --conditions=react-server --test scripts/check-rag.mjs",
     "test:rag:fixtures": "node scripts/create-rag-test-files.mjs",
-    "test": "node --conditions=react-server --test scripts/check-chat.mjs scripts/check-auth.mjs scripts/check-storage.mjs scripts/check-pdf.mjs scripts/check-chunking.mjs scripts/check-embeddings.mjs scripts/check-embedding-model.mjs scripts/check-ingestion.mjs scripts/check-retrieval.mjs scripts/check-rag.mjs scripts/check-citations.mjs scripts/check-conversations.mjs scripts/check-hardening.mjs scripts/check-ui.mjs scripts/check-chat-modes.mjs scripts/check-embedded.mjs scripts/check-evidence.mjs scripts/check-zerogpu.mjs scripts/check-markdown.mjs",
+    "test": "node --conditions=react-server --test scripts/check-chat.mjs scripts/check-auth.mjs scripts/check-storage.mjs scripts/check-pdf.mjs scripts/check-chunking.mjs scripts/check-embeddings.mjs scripts/check-embedding-model.mjs scripts/check-ingestion.mjs scripts/check-retrieval.mjs scripts/check-rag.mjs scripts/check-citations.mjs scripts/check-conversations.mjs scripts/check-hardening.mjs scripts/check-ui.mjs scripts/check-chat-modes.mjs scripts/check-embedded.mjs scripts/check-evidence.mjs scripts/check-zerogpu.mjs scripts/check-markdown.mjs scripts/check-account.mjs scripts/check-batching.mjs",
     "test:zerogpu": "node --conditions=react-server --test scripts/check-zerogpu.mjs",
     "test:evidence": "node --conditions=react-server --test scripts/check-evidence.mjs",
     "test:embedded": "node --conditions=react-server --test scripts/check-embedded.mjs",
@@ -40,7 +40,9 @@
     "release:check": "node --conditions=react-server scripts/check-release.mjs",
     "test:hardening": "node --conditions=react-server --test scripts/check-hardening.mjs",
     "test:ui": "node --conditions=react-server --test scripts/check-ui.mjs",
-    "test:chat-modes": "node --conditions=react-server --test scripts/check-chat-modes.mjs"
+    "test:chat-modes": "node --conditions=react-server --test scripts/check-chat-modes.mjs",
+    "test:account": "node --conditions=react-server --test scripts/check-account.mjs scripts/check-batching.mjs",
+    "test:batching": "node --conditions=react-server --test scripts/check-batching.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.1",

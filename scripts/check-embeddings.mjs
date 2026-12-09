@@ -188,22 +188,22 @@ test("Phase 7 local embedding contracts and authenticated document flow, with no
       },
     );
     await t.test(
-      "all tokens are checked before inference and oversized text is never truncated",
+      "an over-long passage is embedded from its longest fitting prefix and kept whole",
       async () => {
+        const long = "word ".repeat(700).trim();
         const fixture = fakePipeline({
-          count: (text) => (text === "oversized" ? 513 : 12),
+          count: (text) => text.split(" ").filter(Boolean).length,
         });
         const service = createChunkEmbedder(async () => fixture.model);
-        await assert.rejects(
-          service.embedChunks([chunk(0), chunk(1, "oversized")]),
-          (error) =>
-            error.status === 422 && /no text was truncated/.test(error.message),
-        );
-        assert.equal(fixture.calls.length, 0);
-        assert.equal(
-          (await service.embedChunks([chunk(0)])).embeddedChunkCount,
-          1,
-        );
+        await assert.rejects(service.embedChunks([chunk(1, long)]), (error) => error.status === 422,
+          "without allowPrefix (questions) an over-long text is still refused");
+        const result = await service.embedChunks([chunk(0), chunk(1, long)], { allowPrefix: true });
+        assert.equal(result.embeddedChunkCount, 2);
+        assert.equal(result.chunks[1].text, long, "stored passage is not cut");
+        assert.equal(result.chunks[1].tokenCount, 512);
+        const sent = fixture.calls.flatMap((call) => call.texts).find((text) => text.startsWith("word"));
+        assert.ok(sent.split(" ").filter(Boolean).length <= 512, "model input fits");
+        assert.ok(sent.length < long.length);
       },
     );
     await t.test(

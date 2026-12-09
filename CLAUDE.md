@@ -21,7 +21,7 @@ Private PDF Q&A: upload PDFs, ask questions, get answers grounded in retrieved p
 npm run dev               # dev server on :3000 (falls back to :3002 if other Docker projects hold 3000/3001)
 npm run typecheck         # tsc --noEmit
 npm run lint              # eslint .
-npm test                  # all offline suites (252 tests at last run)
+npm test                  # all offline suites (260 tests at last run)
 npm run test:<suite>      # e.g. test:rag, test:conversations, test:zerogpu, test:evidence
 npm run build             # production build — STOP the dev server first (shares .next/)
 npm run vercel-build      # what Vercel runs: embeddings:prepare + next build
@@ -64,7 +64,7 @@ src/lib/ui/              markdown.ts (safe markdown subset for answers), prefere
 src/lib/embeddings|retrieval|knowledge|storage|pdf|supabase|auth/
 src/components/chat/     chat-workspace (guest → server → evidence flow), answer-text (markdown), sources, history
 space/                   ZeroGPU Gradio app: app.py (duration=15), requirements.txt, README front matter (Space card)
-supabase/                storage/documents.sql (run first), migrations/ (4, in filename order), checks/
+supabase/                storage/documents.sql (run first), migrations/ (6, in filename order), checks/
 scripts/                 check-*.mjs tests, fixtures, prepare-models
 docs/                    index docs/README.md: PRD, API, DATABASE, DEPLOY, DEBUGGING, INTEGRATIONS, IMPLEMENTATION, AGENTS, MCP, FEATURE_DEVELOPMENT, architecture, security, testing, …
 ```
@@ -106,4 +106,6 @@ docs/                    index docs/README.md: PRD, API, DATABASE, DEPLOY, DEBUG
 - Owner settings done: 2FA on all accounts, GitHub ruleset `protect-main` (no deletion/force push), Dependabot alerts + security updates, secret scanning. Review Dependabot PRs before merging (they target `main`).
 - Pending: phone test on mobile data. README screenshots refreshed 2026-12-08. Licensed MIT (`LICENSE`).
 - Per-user cap: 10 owner-token answers per user per rolling 24 h (`SERVER_ANSWERS_PER_DAY` in conversations/handler.ts, counted via `rag.via = "server"`); chat shows a GPU wait timer (Gradio /call API has no queue position).
-- Later: signup captcha (Turnstile), CSP, SMTP confirm emails, "Connect Hugging Face" OAuth spike, 10 MiB direct uploads, ingest batch tuning, keep chat Mode after a failed reply, conversation rename.
+- PDFs up to 10 MiB, uploaded browser → Supabase Storage (`src/lib/storage/browser-upload.ts`); self-service account deletion (`/api/account/delete`, SQL `delete_my_account()` — the only SECURITY DEFINER function). Both need migration `20261208120000_account_deletion_and_10mib_uploads.sql` applied in Supabase.
+- Big PDFs: limits 500 pages / 1,500,000 chars / 2,000 passages. Ingest embeds `INGEST_BATCH_SIZE` (150) passages per request into `document_chunk_staging`, browser loops with a progress bar until `done`, `finish_document_ingestion` swaps them in (migration `20261209120000_batched_ingestion_500_pages.sql`). ≤ 150 passages keep the one-call `persist_document_ingestion` path.
+- Later: signup captcha (Turnstile), CSP, SMTP confirm emails, "Connect Hugging Face" OAuth spike, measure live batch time, keep chat Mode after a failed reply, conversation rename.

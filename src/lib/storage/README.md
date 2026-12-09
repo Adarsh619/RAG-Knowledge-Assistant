@@ -1,6 +1,6 @@
 # Private document storage — Phase 4
 
-`documents.ts` shares the 4 MiB limit, PDF MIME type, selection validation, safe object naming, and display helpers. Only the first five bytes are checked for `%PDF-` on upload; this is a file-format check, not PDF parsing or text extraction.
+`documents.ts` shares the 10 MiB limit, PDF MIME type, selection validation, safe object naming, and display helpers. Only the first five bytes are checked for `%PDF-` on upload; this is a file-format check, not PDF parsing or text extraction.
 
 `document-handler.ts` handles list/upload/delete. The Next.js route obtains a verified user with `getUser()` and passes their user ID and session-aware Storage client. Tests can supply an offline client without importing Next.js cookies or contacting a real project.
 

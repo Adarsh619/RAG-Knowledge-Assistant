@@ -48,5 +48,5 @@ Exact commits: `git log --reverse --oneline`.
 
 - Phone test on mobile data.
 - Signup captcha; CSP; SMTP for confirmation emails.
-- "Connect Hugging Face" OAuth spike; 10 MiB direct-to-Storage uploads; ingest batch tuning.
+- "Connect Hugging Face" OAuth spike; ingest batch tuning.
 - Two-real-user isolation check in the browser.

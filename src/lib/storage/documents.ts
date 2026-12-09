@@ -1,7 +1,7 @@
 export const DOCUMENT_BUCKET = "documents";
 export const PDF_MIME_TYPE = "application/pdf";
-export const MAX_PDF_BYTES = 4 * 1024 * 1024;
-export const MAX_PDF_SIZE_LABEL = "4 MiB";
+export const MAX_PDF_BYTES = 10 * 1024 * 1024;
+export const MAX_PDF_SIZE_LABEL = "10 MiB";
 export const DOCUMENT_PAGE_SIZE = 50;
 
 const documentIdPattern =
