@@ -80,7 +80,7 @@ input::file-selector-button { cursor:pointer; transition:background-color 140ms;
 .chat-intro h1 { font-size:18px; font-weight:650; } .chat-intro p { color:var(--muted); font-size:12px; }
 .message-body { min-width:0; max-width:min(95%,76ch); padding:12px 16px; border-radius:16px; }
 .user-message { background:#17674d; color:white; max-width:min(85%,65ch); }
-.assistant-message { color:var(--ink); }
+.assistant-message { color:var(--ink); max-width:min(100%,120ch); }
 .answer-origin { font-size:11px; color:var(--muted); margin-bottom:10px; }
 .answer-caution { font-size:11px; color:var(--muted); margin-top:10px; }
 .terms-page h2 { margin:22px 0 6px; font-size:15px; font-weight:700; color:var(--ink); }
@@ -333,14 +333,19 @@ html {
 .answer-markdown pre { background:var(--soft); border-radius:10px; padding:10px 12px; overflow-x:auto; white-space:pre; }
 .answer-markdown pre code { background:none; padding:0; }
 .answer-markdown hr { border:0; border-top:1px solid var(--line); }
-/* Short laptop screens: give the height to the conversation. Hidden text stays readable to screen readers. */
-@media (min-width:640px) and (max-height:860px) {
+/* Give the height to the conversation on every screen: a compact composer and no page intro.
+   Hidden text stays readable to screen readers. */
+@media (min-width:640px) {
   .chat-route .workspace-content { padding-top:10px; padding-bottom:10px; }
   .chat-intro,.chat-mode-description { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
   .chat-mode-controls { margin-bottom:8px; }
+  .chat-mode-controls label { margin-bottom:4px; }
+  .chat-mode-controls select { min-height:36px; padding-top:6px; padding-bottom:6px; }
   .chat-composer { padding:10px 14px; }
+  .chat-composer textarea { min-height:44px; }
   .chat-composer #chat-hint { margin-top:4px; }
   .chat-mode-controls .text-button { min-height:24px; padding-block:0; }
+  .chat-panel [role="log"] { padding-top:12px; padding-bottom:12px; }
 }
 @media(min-width:1024px) {
   .nav-collapsed .sidebar-brand { gap:0; justify-content:center; }

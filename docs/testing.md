@@ -34,7 +34,7 @@ Run after each deploy to `main`, on a laptop and a phone:
 7. Reload → history and evidence restored.
 8. Composer shows the Hugging Face data line; `/terms` opens.
 
-**Large-PDF timing (measured 2026-12-09, local dev on a 12-core laptop):** `discovery-program-ebook.pdf`, 6.2 MiB, 446 pages, 1,333 passages → 9 steps of 150 passages, ~7–10 s each, **Ready in ~80 s**; a Documents question then cited pages 25–48. Vercel's CPU is slower: measure there after deploy and record it here.
+**Large-PDF timing (measured 2026-12-09, local dev on a 12-core laptop):** `discovery-program-ebook.pdf`, 6.2 MiB, 446 pages, 1,333 passages → 9 steps of 150 passages, ~7–10 s each, **Ready in ~80 s**; a Documents question then cited pages 25–48. **Live on Vercel (2026-12-09): the same book took 3 min 28 s** (9 steps, ~23 s each), with the progress bar updating per step; a Documents question answered quickly with sources.
 
 **Quota caveats:** each live answer uses real ZeroGPU quota (a visitor's ~3 guest runs/day per IP, then the owner's 5 GPU-min/day). Test sparingly; to test the Evidence fallback without spending quota use `LOCAL_RUNTIME=evidence` locally. Quotas reset on a rolling 24-hour window.
 

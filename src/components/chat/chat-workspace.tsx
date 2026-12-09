@@ -65,10 +65,17 @@ export function ChatWorkspace({
   const focusAfterNew = useRef(false);
   const messageLog = useRef<HTMLDivElement>(null);
   const newestMessageId = messages.at(-1)?.id;
+  // Follow a growing answer only while the reader stays near the bottom; scrolling up stops it.
+  const following = useRef(true);
   useEffect(() => {
     const log = messageLog.current;
+    following.current = true;
     if (log) log.scrollTop = log.scrollHeight;
   }, [newestMessageId, loading]);
+  useEffect(() => {
+    const log = messageLog.current;
+    if (log && following.current) log.scrollTop = log.scrollHeight;
+  }, [streamText, pendingText]);
   useEffect(() => {
     if (focusAfterNew.current && !historyBusy && !loading) {
       focusAfterNew.current = false; composerInput.current?.focus();
@@ -305,6 +312,14 @@ export function ChatWorkspace({
     try { return parseChatMode(localStorage.getItem(`groundwork.turn-mode.${requestId}`)); } catch { return "documents"; }
   }
 
+  // Shown inside the conversation so a growing answer scrolls with it.
+  const pendingBubble = <div className="flex justify-end"><p className="message-body user-message text-sm whitespace-pre-wrap wrap-anywhere opacity-80">{pendingText}</p></div>;
+  /* Hidden from screen readers while it grows; the saved answer is announced once complete. */
+  const streamBubble = streamText ? <div aria-hidden="true" className="message-body assistant-message">
+    <p className="mb-2 text-[11px] font-semibold text-emerald-800">Writing answer…</p>
+    <AnswerText text={streamText} />
+  </div> : null;
+
   return (
     <section aria-label="Chat workspace" className="panel chat-panel overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
@@ -384,6 +399,7 @@ export function ChatWorkspace({
       ) : (
         <div
           ref={messageLog}
+          onScroll={event => { const log = event.currentTarget; following.current = log.scrollHeight - log.scrollTop - log.clientHeight < 80; }}
           role="log"
           aria-label="Conversation messages"
           aria-live="polite"
@@ -437,6 +453,8 @@ export function ChatWorkspace({
               </div>
             </div>
           ))}
+          {pendingText && pendingBubble}
+          {streamBubble}
         </div>
       )}
 
@@ -445,12 +463,8 @@ export function ChatWorkspace({
         aria-live="polite"
         className="px-6 text-xs text-slate-500"
       >
-        {pendingText && <p className="my-4 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900 whitespace-pre-wrap wrap-anywhere">Sending: {pendingText}</p>}
-        {/* Hidden from screen readers while it grows; the saved answer is announced once complete. */}
-        {streamText && <div aria-hidden="true" className="message-body assistant-message mb-4">
-          <p className="mb-2 text-[11px] font-semibold text-emerald-800">Writing answer…</p>
-          <AnswerText text={streamText} />
-        </div>}
+        {!messages.length && pendingText && pendingBubble}
+        {!messages.length && streamBubble}
         {activePending && !loading && <p className="pb-4">A saved reply is in progress. Refresh history; interrupted attempts can be retried after five minutes.</p>}
         {loading && gpuWait !== null && gpuWait >= 5 && !streamText && <p className="pb-1">Waiting in line for the free GPU… {gpuWait} s. At busy times this can take a few minutes.</p>}
         {loading && <p className="pb-4">{isLocal
@@ -494,7 +508,7 @@ export function ChatWorkspace({
             onKeyDown={handleKeyDown}
             disabled={loading || historyBusy || activePending || !providerEnabled}
             maxLength={messageLimit}
-            rows={2}
+            rows={1}
             placeholder={isLocal ? "What would you like to understand?" : "Send a local test message…"}
             aria-describedby="chat-status chat-hint"
             className="min-w-0 flex-1 resize-none bg-transparent p-1 text-sm placeholder:text-slate-400 disabled:opacity-70"
