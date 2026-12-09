@@ -33,7 +33,7 @@ export function ChatWorkspace({
   providerEnabled: boolean;
 }) {
   const router = useRouter();
-  const { openContext, closeNavigation, ai } = useShell();
+  const { closeNavigation, ai } = useShell();
   const [messages, setMessages] = useState<SavedMessage[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [active, setActive] = useState<Conversation | null>(null);
@@ -76,6 +76,13 @@ export function ChatWorkspace({
     const log = messageLog.current;
     if (log && following.current) log.scrollTop = log.scrollHeight;
   }, [streamText, pendingText]);
+  // The message box starts at one line and grows with the text (CSS caps it at about 6 lines).
+  useEffect(() => {
+    const box = composerInput.current;
+    if (!box) return;
+    box.style.height = "auto";
+    box.style.height = `${box.scrollHeight}px`;
+  }, [draft]);
   useEffect(() => {
     if (focusAfterNew.current && !historyBusy && !loading) {
       focusAfterNew.current = false; composerInput.current?.focus();
@@ -476,30 +483,10 @@ export function ChatWorkspace({
         className="chat-composer"
       >
         {isLocal && chatMode === "documents" && !loadingDocuments && !documentError && !documents.length && <div className="no-ready-documents"><p>No ready documents available.</p><Link href="/documents#pdf-upload" className="text-button">Upload document</Link><button type="button" className="text-button" onClick={() => changeMode("general")}>Switch to General AI</button></div>}
-        {isLocal && (
-          <div className="chat-mode-controls"><div><label htmlFor="chat-mode" className="mb-2 block text-xs font-medium text-slate-600">Mode</label><select id="chat-mode" value={chatMode} disabled={loading || historyBusy || activePending} onChange={event => changeMode(event.target.value)} aria-describedby="chat-mode-description" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"><option value="auto">Auto</option><option value="documents">Documents</option><option value="general">General AI</option></select><p id="chat-mode-description" className="chat-mode-description">{modeDescriptions[chatMode]}</p></div><div>
-            <div className="mb-2 flex items-center justify-between gap-3"><label htmlFor="chat-document" className="text-xs font-medium text-slate-600">Document scope</label><button type="button" className="text-button" onClick={openContext}>View context</button></div>
-            <select id="chat-document" value={documentId} disabled={chatMode === "general" || loading || historyBusy || loadingDocuments || activePending}
-              onChange={(event) => setDocumentId(event.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
-              <option value="">All my ready documents</option>
-              {documentId && !documents.some(document => document.ingestion?.id === documentId && document.ingestion.status === "ready") &&
-                <option value={documentId}>{loadingDocuments ? "Loading saved document scope…" : nextOffset !== null
-                  ? "Saved scope not loaded — load more document choices"
-                  : "Saved document scope unavailable — select another scope"}</option>}
-              {documents.filter((document) => document.ingestion?.status === "ready").map((document) => (
-                <option key={document.ingestion!.id} value={document.ingestion!.id}>{document.name}</option>
-              ))}
-            </select>
-            {documentError && <p role="alert" className="mt-1 text-xs text-red-700">{documentError} All-document search remains available.</p>}
-            {nextOffset !== null && <button type="button" disabled={loading || loadingDocuments}
-              onClick={() => setListOffset(nextOffset)} className="mt-2 text-xs font-semibold text-emerald-800">Load more document choices</button>}
-          </div></div>
-        )}
         <label htmlFor="question" className="sr-only">
           Your message
         </label>
-        <div className="flex items-end gap-3 rounded-xl border border-slate-200 bg-white p-3">
+        <div className="composer-input">
           <textarea
             ref={composerInput}
             id="question"
@@ -511,38 +498,62 @@ export function ChatWorkspace({
             rows={1}
             placeholder={isLocal ? "What would you like to understand?" : "Send a local test message…"}
             aria-describedby="chat-status chat-hint"
-            className="min-w-0 flex-1 resize-none bg-transparent p-1 text-sm placeholder:text-slate-400 disabled:opacity-70"
+            className="min-w-0 flex-1 resize-none bg-transparent text-sm placeholder:text-slate-400 disabled:opacity-70"
           />
           <button
             type="submit"
             disabled={loading || historyBusy || activePending || !providerEnabled || !draft.trim()}
             aria-label="Send message"
-            className="rounded-lg bg-emerald-800 p-3 text-white transition hover:bg-emerald-900 disabled:bg-slate-100 disabled:text-slate-400"
+            className="composer-send"
           >
-            <Icon name="arrow" />
+            <Icon name="arrow" width="18" height="18" />
           </button>
         </div>
         {error && (
-          <p role="alert" className="mt-3 text-sm text-red-700 wrap-anywhere">
+          <p role="alert" className="mt-2 text-sm text-red-700 wrap-anywhere">
             {error}
           </p>
         )}
-        {notice && !error && <p role="status" className="mt-3 text-sm text-slate-600 wrap-anywhere">{notice}</p>}
-        <p id="chat-hint" className="mt-3 text-center text-xs text-slate-400">
-          Enter to send · Shift+Enter for a new line ·{" "}
-          {messageLimit.toLocaleString()} characters max
-        </p>
-        {ai?.runtime === "zerogpu" && <p className="mt-1 text-center text-xs text-slate-400">
-          Your question and matching passages are sent to our Hugging Face GPU Space to write the answer ·{" "}
-          <Link href="/terms" className="underline">Terms</Link>
-        </p>}
-        <details className="composer-privacy"><summary>Private documents · About chat history</summary><p
-          id="chat-status"
-          className="mt-2 text-center text-xs leading-5 text-slate-500"
-        >
-          {isLocal ? chatMode === "general" ? "General AI replies are not based on your documents." : chatMode === "auto" ? "Auto labels each answer as document-based or General AI." : "Answers use your selected documents. Check Sources to verify the evidence." : "Saved mock demo chats. No documents are retrieved."}
-          {" "}History is restored on reload. Earlier messages are not sent to the model.
-        </p></details>
+        {notice && !error && <p role="status" className="mt-2 text-sm text-slate-600 wrap-anywhere">{notice}</p>}
+        <div className="composer-toolbar">
+          {isLocal && <>
+            <label htmlFor="chat-mode" className="sr-only">Mode</label>
+            <select id="chat-mode" value={chatMode} disabled={loading || historyBusy || activePending} onChange={event => changeMode(event.target.value)}
+              aria-describedby="chat-mode-description" title={modeDescriptions[chatMode]} className="composer-pill">
+              <option value="auto">Auto</option><option value="documents">Documents</option><option value="general">General AI</option>
+            </select>
+            <p id="chat-mode-description" className="sr-only">{modeDescriptions[chatMode]}</p>
+            <label htmlFor="chat-document" className="sr-only">Document scope</label>
+            <select id="chat-document" value={documentId} disabled={chatMode === "general" || loading || historyBusy || loadingDocuments || activePending}
+              onChange={(event) => setDocumentId(event.target.value)}
+              title={chatMode === "general" ? "Document scope is off in General AI" : "Which documents to search"} className="composer-pill composer-scope">
+              <option value="">All my ready documents</option>
+              {documentId && !documents.some(document => document.ingestion?.id === documentId && document.ingestion.status === "ready") &&
+                <option value={documentId}>{loadingDocuments ? "Loading saved document scope…" : nextOffset !== null
+                  ? "Saved scope not loaded — load more document choices"
+                  : "Saved document scope unavailable — select another scope"}</option>}
+              {documents.filter((document) => document.ingestion?.status === "ready").map((document) => (
+                <option key={document.ingestion!.id} value={document.ingestion!.id}>{document.name}</option>
+              ))}
+            </select>
+            {nextOffset !== null && <button type="button" disabled={loading || loadingDocuments}
+              onClick={() => setListOffset(nextOffset)} className="text-button">Load more documents</button>}
+          </>}
+          <p className="composer-footnote">
+            {ai?.runtime === "zerogpu" && <>Sent to our Hugging Face GPU Space · </>}
+            <Link href="/terms" className="underline">Terms</Link>
+            <span className="composer-info" tabIndex={0} role="note" aria-describedby="chat-hint chat-status">
+              <Icon name="info" width="14" height="14" />
+              <span className="composer-tip">
+                <span id="chat-hint">Enter to send · Shift+Enter for a new line · {messageLimit.toLocaleString()} characters max.</span>{" "}
+                {ai?.runtime === "zerogpu" && <>Your question and the matching passages are sent to our Hugging Face GPU Space to write the answer. </>}
+                <span id="chat-status">{isLocal ? chatMode === "general" ? "General AI replies are not based on your documents." : chatMode === "auto" ? "Auto labels each answer as document-based or General AI." : "Answers use your selected documents. Check Sources to verify the evidence." : "Saved mock demo chats. No documents are retrieved."}
+                {" "}History is restored on reload. Earlier messages are not sent to the model.</span>
+              </span>
+            </span>
+          </p>
+        </div>
+        {documentError && <p role="alert" className="mt-1 text-xs text-red-700">{documentError} All-document search remains available.</p>}
       </form>
     </section>
   );

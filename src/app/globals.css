@@ -379,3 +379,25 @@ html {
   .action-menu-content { max-width:calc(100vw - 28px); }
 }
 .ingest-progress { display:block; width:100%; height:8px; margin-top:8px; border-radius:999px; overflow:hidden; accent-color:var(--accent); }
+/* Composer: message box first, Mode/Scope as small pills, one footnote line. */
+.chat-composer { padding:10px 12px; }
+.composer-input { display:flex; align-items:flex-end; gap:8px; padding:6px 6px 6px 14px; border:1px solid var(--line); border-radius:14px; background:var(--canvas); }
+.composer-input:focus-within { border-color:var(--accent); }
+.composer-input textarea { min-height:0; max-height:160px; padding:7px 0; line-height:1.5; overflow-y:auto; outline:none; }
+.composer-send { flex-shrink:0; display:grid; place-items:center; width:36px; height:36px; border-radius:10px; background:var(--accent); color:white; transition:background 150ms; }
+.composer-send:hover:not(:disabled) { filter:brightness(1.1); }
+.composer-send:disabled { background:var(--soft); color:var(--muted); }
+.composer-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.composer-pill { height:30px; max-width:200px; padding:0 8px 0 12px; border:1px solid var(--line); border-radius:999px; background:var(--soft); color:var(--ink); font-size:12px; text-overflow:ellipsis; cursor:pointer; }
+.composer-pill:disabled { opacity:.55; cursor:not-allowed; }
+.composer-scope { max-width:260px; }
+.composer-footnote { display:flex; align-items:center; gap:4px; margin-left:auto; font-size:11px; color:var(--muted); }
+.composer-info { position:relative; display:inline-flex; margin-left:4px; color:var(--muted); cursor:help; border-radius:999px; }
+.composer-tip { display:none; position:absolute; right:0; bottom:calc(100% + 8px); z-index:30; width:290px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface); box-shadow:var(--shadow); color:var(--ink); font-size:11px; line-height:1.55; text-align:left; }
+.composer-info:hover .composer-tip,.composer-info:focus .composer-tip { display:block; }
+@media(max-width:639px) {
+  .composer-pill { flex:1 1 40%; min-width:0; max-width:none; }
+  .composer-footnote { position:relative; margin-left:0; width:100%; justify-content:center; }
+  .composer-info { position:static; }
+  .composer-tip { left:0; right:0; width:auto; }
+}
