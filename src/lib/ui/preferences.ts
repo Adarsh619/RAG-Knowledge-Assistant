@@ -6,6 +6,11 @@ export function parseTheme(value: string | null): ThemePreference {
 export function resolveTheme(theme: ThemePreference, systemDark: boolean) {
   return theme === "system" ? (systemDark ? "dark" : "light") : theme;
 }
+/** A saved Light/Dark choice applies only inside the signed-in app; sign-in, sign-up and
+ * terms pages always follow the device. Keep in sync with the pre-paint script in app/layout.tsx. */
+export function savedThemeApplies(pathname: string) {
+  return pathname === "/" || /^\/(chat|documents|account|settings)(\/|$)/.test(pathname);
+}
 export function documentChatHref(id: string) {
   return `/chat?document=${encodeURIComponent(id)}&mode=documents`;
 }

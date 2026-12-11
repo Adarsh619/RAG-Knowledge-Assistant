@@ -1,12 +1,15 @@
 "use client";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { parseTheme, resolveTheme, THEME_KEY, type ThemePreference } from "@/lib/ui/preferences";
+import { usePathname } from "next/navigation";
+import { parseTheme, resolveTheme, savedThemeApplies, THEME_KEY, type ThemePreference } from "@/lib/ui/preferences";
 import { Icon } from "@/components/ui/icon";
 
 const ThemeContext = createContext<{ theme: ThemePreference; setTheme: (value: ThemePreference) => void }>({ theme: "system", setTheme: () => {} });
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, updateTheme] = useState<ThemePreference>("system");
   const preferenceRef = useRef<ThemePreference>("system");
+  const pathname = usePathname();
+  const applies = savedThemeApplies(pathname);
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     function sync(event?: StorageEvent | Event) {
@@ -15,16 +18,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       try { preference = parseTheme(localStorage.getItem(THEME_KEY)); } catch { /* Storage can be disabled. */ }
       updateTheme(preference);
       preferenceRef.current = preference;
-      document.documentElement.dataset.theme = resolveTheme(preference, media.matches);
+      document.documentElement.dataset.theme = resolveTheme(applies ? preference : "system", media.matches);
     }
     sync(); media.addEventListener("change", sync); window.addEventListener("storage", sync);
     return () => { media.removeEventListener("change", sync); window.removeEventListener("storage", sync); };
-  }, []);
+  }, [applies]);
   function setTheme(value: ThemePreference) {
     updateTheme(value);
     preferenceRef.current = value;
     try { localStorage.setItem(THEME_KEY, value); } catch { /* Theme still works in this tab. */ }
-    document.documentElement.dataset.theme = resolveTheme(value, matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme = resolveTheme(applies ? value : "system", matchMedia("(prefers-color-scheme: dark)").matches);
   }
   return <ThemeContext.Provider value={{ theme, setTheme }}>{children}</ThemeContext.Provider>;
 }

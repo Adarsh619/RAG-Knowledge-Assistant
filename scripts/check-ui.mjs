@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseTheme, resolveTheme, documentChatHref, parseDocumentScope } from "../src/lib/ui/preferences.ts";
+import { parseTheme, resolveTheme, savedThemeApplies, documentChatHref, parseDocumentScope } from "../src/lib/ui/preferences.ts";
 import { getAiStatus } from "../src/lib/ai/status.ts";
 import { loadWorkspaceSummary } from "../src/lib/ui/workspace-summary.ts";
 import { isProtectedPath, getSafeNextPath } from "../src/lib/auth/redirect.ts";
@@ -35,6 +35,9 @@ test("Appearance uses system for missing or invalid preferences, and respects ex
   assert.equal(resolveTheme(parseTheme("dark"), false), "dark");
   assert.equal(resolveTheme(parseTheme("light"), true), "light");
   assert.equal(resolveTheme("system", true), "dark");
+  // A saved Light/Dark choice never leaks onto signed-out pages.
+  for (const path of ["/", "/chat", "/chat/x", "/documents", "/account", "/settings"]) assert.ok(savedThemeApplies(path), path);
+  for (const path of ["/login", "/signup", "/terms", "/auth/callback", "/chatter"]) assert.ok(!savedThemeApplies(path), path);
   assert.equal(resolveTheme("system", false), "light");
 });
 
