@@ -149,6 +149,7 @@ test("Supabase session and route checks using an offline Auth fixture", async (t
         assert.equal(getSafeNextPath(value), "/");
       assert.equal(getSafeNextPath("/chat"), "/chat");
       assert.equal(getSafeNextPath("/documents"), "/documents");
+      assert.equal(getSafeNextPath("/account/password"), "/account/password");
     });
 
     await t.test("signed-out protected pages redirect to login", async () => {

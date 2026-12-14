@@ -24,7 +24,7 @@ export function AuthForm({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(
     confirmationFailed
-      ? "The confirmation link could not be completed. Try signing in first: your email may already be confirmed. If it is still unconfirmed, request a fresh link below and open it in the same browser."
+      ? "The email link could not be completed. It may have expired, been used already, or been opened in a different browser. Request a fresh link and open it in this same browser."
       : null,
   );
   const [success, setSuccess] = useState<string | null>(
@@ -129,9 +129,16 @@ export function AuthForm({
           />
         </div>
         <div>
-          <label htmlFor="password" className="mb-1.5 block text-sm font-medium">
-            Password
-          </label>
+          <div className="mb-1.5 flex items-baseline justify-between">
+            <label htmlFor="password" className="text-sm font-medium">
+              Password
+            </label>
+            {!signingUp && (
+              <Link href="/forgot-password" className="text-xs font-semibold text-emerald-800 hover:underline">
+                Forgot password?
+              </Link>
+            )}
+          </div>
           <div className="relative">
             <input
               id="password"

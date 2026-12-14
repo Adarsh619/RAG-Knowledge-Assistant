@@ -49,7 +49,7 @@ export default function TermsPage() {
         <li><strong>To provide the service you signed up for:</strong> your account, stored documents, chats and generated answers.</li>
         <li><strong>To keep it safe and fair (legitimate interest):</strong> sign-in security, abuse prevention and the daily limit on shared GPU answers.</li>
       </ul>
-      <p>Your email is used only for signing in. No marketing emails are sent.</p>
+      <p>Your email is used only for signing in and account emails such as password reset links, sent through <a href="https://www.brevo.com/legal/privacypolicy/" target="_blank" rel="noreferrer">Brevo</a>. No marketing emails are sent.</p>
 
       <h2>Cookies</h2>
       <p>Groundwork uses only the cookies needed to keep you signed in. Your browser also stores your theme and layout preferences on your own device. There are no analytics, advertising or tracking cookies, so no cookie banner is needed.</p>

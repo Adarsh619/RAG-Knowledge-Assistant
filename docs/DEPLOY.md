@@ -20,7 +20,8 @@ flowchart LR
 2. **SQL Editor:** run `supabase/storage/documents.sql` first, then the six files in `supabase/migrations/` in filename order. See [Supabase setup](supabase-setup.md) and [Database](DATABASE.md).
 3. **Authentication → URL Configuration:** Site URL = your Vercel URL; add `https://<your-site>/auth/callback` to Redirect URLs.
 4. **Authentication → Sign In / Providers → Email:** turn **Confirm email** off (the free sender only emails project members) and set the minimum password length to **12**.
-5. **Project Settings → API:** copy the project URL and the **publishable** key (`sb_publishable_…`). Never use a service-role key.
+5. **Password reset email (Brevo, free 300 emails/day):** create a free Brevo account, verify a sender address (**Senders, domains & dedicated IPs → Senders**), then **SMTP & API → SMTP → Generate a new SMTP key**. In Supabase, **Authentication → Emails → SMTP Settings**: enable custom SMTP, sender = the verified address, sender name `Groundwork`, host `smtp-relay.brevo.com`, port `587`, username = the Brevo SMTP login, password = the SMTP key. Then **Authentication → Emails → Templates → Reset Password**: set the link to `<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=recovery">Reset password</a>` so the link works on any device (the default link only works in the browser that asked for it).
+6. **Project Settings → API:** copy the project URL and the **publishable** key (`sb_publishable_…`). Never use a service-role key.
 
 ## 2. Hugging Face ZeroGPU Space (answer generation)
 
@@ -84,6 +85,8 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 ## Weekly 10-minute check
 
 UptimeRobot green · Vercel usage and function errors · Supabase usage, unknown sign-ups · Space *Running*, no repeated log errors · one real question with Sources · Dependabot alerts in GitHub **Security**.
+
+Monthly: use **Forgot password?** on your own account once. Brevo SMTP keys expire after 90 days without any email sent; if a reset email never arrives, generate a new key in Brevo and replace it in Supabase **SMTP Settings**.
 
 ## Self-hosting instead
 

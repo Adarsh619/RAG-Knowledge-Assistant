@@ -1,4 +1,4 @@
-const applicationPages = ["/", "/chat", "/documents", "/account", "/settings"];
+const applicationPages = ["/", "/chat", "/documents", "/account", "/account/password", "/settings"];
 
 export function getSafeNextPath(value: unknown): string {
   // A small allowlist prevents a supplied next= value from redirecting off-site.
