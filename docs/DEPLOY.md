@@ -86,6 +86,8 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 
 UptimeRobot green · Vercel usage and function errors · Supabase usage, unknown sign-ups · Space *Running*, no repeated log errors · one real question with Sources · Dependabot alerts in GitHub **Security**.
 
+`vercel.json` turns off deployments for `feat/embedded-llm`: it is fast-forwarded into `main` right away, so its previews only doubled Function Storage (Hobby: 10 GB; over the limit Vercel deletes the oldest deployments, it never bills). Delete the file to get branch previews back.
+
 Monthly: use **Forgot password?** on your own account once. Brevo SMTP keys expire after 90 days without any email sent; if a reset email never arrives, generate a new key in Brevo and replace it in Supabase **SMTP Settings**.
 
 ## Self-hosting instead
