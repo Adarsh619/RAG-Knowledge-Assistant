@@ -82,8 +82,8 @@ docs/                    index docs/README.md: PRD, API, DATABASE, DEPLOY, DEBUG
 
 ## Deployment
 
-- **Vercel Hobby** (no card) builds `main` with `vercel-build`. `next.config.ts` traces MiniLM + the linux-x64 onnxruntime binding into API functions and excludes other-OS/GPU binaries (functions 113–179 MB, limit 250 MB). Ingest route `maxDuration = 300`.
-- **Supabase Free**: redirect URL `https://groundwork-rag-sooty.vercel.app/auth/callback` added; "Confirm email" **off** (free sender only reaches team members).
+- **Vercel Hobby** (no card) builds `main` with `vercel-build`. `next.config.ts` traces MiniLM + the linux-x64 onnxruntime binding into API functions and excludes other-OS/GPU binaries (functions 113–179 MB, limit 250 MB). Ingest route `maxDuration = 300`. `vercel.json` disables deployments for `feat/embedded-llm` (previews duplicated `main` and doubled the 10 GB Function Storage; over the limit Vercel deletes oldest deployments, never bills).
+- **Supabase Free**: redirect URL `https://groundwork-rag-sooty.vercel.app/auth/callback` added; "Confirm email" **off**. Custom SMTP = Brevo free (`smtp-relay.brevo.com:587`, 300/day); Reset Password template links to `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=recovery` so links work on any device. Brevo SMTP key expires after 90 days without sends: request a reset monthly.
 - **HF ZeroGPU Space** `Deadpool1999/groundwork-llm` (free account ≥ 30 days old). Edit via the HF web editor; keep `space/` in sync. Never add a card or credits to the HF account.
 - **UptimeRobot**: `/api/health` every 30 min (keeps Supabase active), Space every ≥ 1 h (prevents 48 h sleep).
 - HF Docker Spaces need PRO — **rejected**. `Dockerfile` stays for self-hosting (embedded runtime). Full steps: `docs/DEPLOY.md`.
@@ -98,9 +98,9 @@ docs/                    index docs/README.md: PRD, API, DATABASE, DEPLOY, DEBUG
 - Strictly zero-cost: no paid APIs, subscriptions, paid hardware or card-required plans.
 - Checklists (Notion, rows with Project = Groundwork): Security, AI Legal, Project Docs — update their status when an item changes.
 
-## Current status (2026-12-09)
+## Current status (2026-12-14)
 
-- **Live and working** (`main` = `34f20bf`). Branches: only `main` and `feat/embedded-llm`.
+- **Live and working** (`main` = `7da8f04`). Branches: only `main` and `feat/embedded-llm`.
 - ZeroGPU facts measured: anonymous guests get ~3 runs/day per IP (a runs limit, not 2 min); the owner's account pays real GPU time (~6–9 s per answer of 5 min/day).
 - Phase F (docs + legal) done: full docs in `docs/`; `/terms` (Terms and privacy: legal basis, cookies, rights, breach notice, contact via GitHub); "AI answers can be wrong"; HF data line in the composer; no-advice line in `GENERAL_SYSTEM_PROMPT`; password minimum 12. Breach procedure in `docs/security.md`.
 - Owner settings done: 2FA on all accounts, GitHub ruleset `protect-main` (no deletion/force push), Dependabot alerts + security updates, secret scanning. Review Dependabot PRs before merging (they target `main`).
@@ -110,7 +110,9 @@ docs/                    index docs/README.md: PRD, API, DATABASE, DEPLOY, DEBUG
 - **Big PDFs** (verified locally 2026-12-09: 446 pages / 1,333 passages ready in ~80 s, answer cited the right pages): limits 500 pages / 1,500,000 chars / 2,000 passages. Ingest embeds `INGEST_BATCH_SIZE` (150) passages per request into `document_chunk_staging`; browser loops with a progress bar until `done`; `finish_document_ingestion` swaps them in atomically; interrupted runs resume. ≤ 150 passages keep the one-call `persist_document_ingestion` path. Over-long stored passages are embedded from their longest ≤ 512-token prefix (`allowPrefix`); over-long questions are still refused.
 - **Chat layout** (2026-12-09): streaming answer renders inside the conversation log and the view follows it while the reader is near the bottom (`following` ref); assistant answers up to ~120ch wide. Composer: auto-growing 1-line textarea first, Mode/Scope as `.composer-pill` selects (labels `sr-only`), one `.composer-footnote` line (HF GPU Space notice + Terms + ⓘ `.composer-tip` with key hints, privacy note, mode description). Composer ≈ 109 px laptop / 134 px phone. "View context" lives only in the topbar panel button.
 - Live timing: 446-page book processed on Vercel in 3 min 28 s (9 steps, ~23 s each).
+- **Forgot password** (verified locally 2026-12-14): sign-in "Forgot password?" → `/forgot-password` (`resetPasswordForEmail`, neutral reply) → email → `/auth/callback` `verifyOtp({ type: "recovery", token_hash })` → `/account/password` (`updateUser`, 12+ chars; also linked from My Account → Security). Code in `src/components/auth/password-forms.tsx`.
+- **Theme**: saved Light/Dark applies only on signed-in app paths (`savedThemeApplies` in `src/lib/ui/preferences.ts`, mirrored in the pre-paint script in `layout.tsx`); signed-out pages follow the device.
 - Dev gotcha: `localChunkEmbedder` is cached on `globalThis`, so hot reload keeps the old embedder — restart `npm run dev` after editing `src/lib/embeddings/`.
 - Supabase migrations applied: all 6 in `supabase/migrations/` (incl. `20261208120000_account_deletion_and_10mib_uploads.sql`, `20261209120000_batched_ingestion_500_pages.sql`). README screenshots refreshed 2026-12-08. Licensed MIT (`LICENSE`).
-- Pending: real-phone test on mobile data (layout only checked in phone emulation); first real check of the per-user owner-quota cap (after guest quota runs out).
-- Later: free SMTP (Brevo) → "Forgot password?" + Confirm email back on; signup captcha (Turnstile); CSP; "Download my data" export; "Connect Hugging Face" OAuth spike; keep chat Mode after a failed reply; conversation rename.
+- Pending: live phone check of the reset link; Brevo sender is the owner's personal address (switch to a dedicated free address); real-phone test on mobile data (layout only checked in phone emulation); first real check of the per-user owner-quota cap (after guest quota runs out).
+- Later: Confirm email back on (Brevo now sends; needs a token_hash signup template); signup captcha (Turnstile); CSP; "Download my data" export; "Connect Hugging Face" OAuth spike; keep chat Mode after a failed reply; conversation rename.
